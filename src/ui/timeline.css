@@ -258,7 +258,8 @@
 .tl-play svg { width: calc(40 * var(--px)); height: calc(40 * var(--px)); fill: currentColor; }
 
 /* The call to press Play: a ring that pulses out of the button and a soft glow. */
-.tl-play.is-calling { color: #ffc860; background: rgba(243, 233, 210, 0.16); animation: tl-play-glow 1.8s ease-in-out infinite; }
+.tl-play.is-calling { color: #ffc860; background: var(--ink); animation: tl-play-glow 1.8s ease-in-out infinite; }
+.tl-play:hover { color: #ffda90; background: #49351d; }
 .tl-play.is-calling::after {
   content: '';
   position: absolute;
@@ -274,6 +275,12 @@
 .tl-voice .tl-voice-x { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .tl-install svg { width: calc(30 * var(--px)); height: calc(30 * var(--px)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tl-play:focus-visible, .tl-voice:focus-visible, .tl-lang:focus-visible, .tl-install:focus-visible, .tl-tick:focus-visible { outline: calc(2 * var(--px)) solid #fffaf0; outline-offset: calc(2 * var(--px)); }
+.tl-play:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--paper); animation: none; }
+.tl-play:focus-visible::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tl-play.is-calling, .tl-play.is-calling::after { animation: none; }
+  .tl-play.is-calling::after { display: none; }
+}
 
 .tl-clock {
   min-width: calc(84 * var(--px));
