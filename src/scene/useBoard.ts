@@ -6,7 +6,7 @@ import { HOTSPOTS } from '../camera/hotspots'
 import { stretchHotspots, type Hotspot } from '../camera/locked'
 import type { Vec3 } from '../camera/math'
 import { eventShots } from '../camera/shots'
-import { makeGroundSampler } from './ground'
+import { makeHeightIndex } from './heightIndex'
 import { onGround, placePoints } from './places'
 import { DRACO_PATH, FLOOR } from './sceneAssets'
 
@@ -34,7 +34,7 @@ export function useBoard(): Board {
     const key = JSON.stringify([stretch, shifts])
     const known = cache.get(scene)?.get(key)
     if (known) return known
-    const groundY = makeGroundSampler(scene)
+    const groundY = makeHeightIndex(scene)
     const hotspots = stretchHotspots(HOTSPOTS, stretch, shifts)
     const rough = placePoints(stretch, shifts, true)
     const shots = new Map([...hotspots, ...eventShots(rough)].map((h) => [h.id, h]))

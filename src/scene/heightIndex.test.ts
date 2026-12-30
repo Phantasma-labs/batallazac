@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three'
 import { describe, expect, it } from 'vitest'
 import { makeHeightIndex } from './heightIndex'
+import { drape, makeGroundSampler } from './ground'
 
 /** A mesh from flat vertex positions and triangle indices. */
 function mesh(positions: number[], index?: number[]): Mesh {
@@ -15,6 +16,13 @@ const ramp = () => mesh([0, 0, 0, 100, 10, 0, 100, 10, 100, 0, 0, 100], [0, 2, 1
 
 describe('height index', () => {
   const ground = makeHeightIndex(ramp())
+  it('matches downward raycasts along a march crossing cell and triangle boundaries', () => {
+    const floor = ramp()
+    const path = [{ x: 2, y: 0, z: 90 }, { x: 98, y: 0, z: 10 }]
+    const expected = drape(path, makeGroundSampler(floor), 3, 0.2)
+    const actual = drape(path, makeHeightIndex(floor), 3, 0.2)
+    actual.forEach((point, i) => expect(point.y).toBeCloseTo(expected[i].y, 6))
+  })
   it('reads the height inside a triangle by interpolation', () => {
     expect(ground(50, 20)).toBeCloseTo(5)
     expect(ground(80, 90)).toBeCloseTo(8)
