@@ -1,4 +1,6 @@
 import { Html } from '@react-three/drei'
+import { contactShadows } from './contactShadow'
+import { useHeightMap } from './heightMap'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react'
 import {
@@ -168,6 +170,7 @@ type Fires = Aim & { target: string; unit: string }
 export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedMarch[]; board: Board }) {
   const color = COLORS[unit.track]
   const ground = useHeightField()
+  const heights = useHeightMap()
   const track = useMemo(() => makeUnitTrack(stopPoint(unit.start, board.places), marches.filter((m) => m.unit === unit.id)), [unit, marches, board])
   const battery = BATTERY[unit.id]
   const squad = battery?.squad
@@ -241,12 +244,15 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     sparks.geometry.setAttribute('color', new BufferAttribute(new Float32Array(layout.length * 3), 3))
     sparks.frustumCulled = false
     sparks.renderOrder = FLAG_ORDER
-    return { sets, slots, sparks }
-  }, [layout, materials])
+    return { sets, slots, sparks, shadows: contactShadows(layout.length, heights) }
+  }, [layout, materials, heights])
   useEffect(
     () => () => {
       parts.sets.forEach((s) => [s.ink, s.cream, s.fill].forEach((m) => m.dispose()))
       parts.sparks.geometry.dispose()
+      parts.shadows.geometry.dispose()
+      parts.shadows.material.dispose()
+      parts.shadows.dispose()
     },
     [parts],
   )
@@ -359,6 +365,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       parts.sets[set].ink.setMatrixAt(j, dummy.matrix)
       parts.sets[set].cream.setMatrixAt(j, dummy.matrix)
       parts.sets[set].fill.setMatrixAt(j, dummy.matrix)
+      parts.shadows.setMatrixAt(i, dummy.matrix)
       const ahead = piece.kind === 'gun' ? GUN.barrelFrom + GUN.barrelLen + 1 : reach.front + 1
       sparkAt.setXYZ(i, px + ahead, py + BAR.height + 3, pz)
       sparkLight.setXYZ(i, SPARK.r * flash * 1.4, SPARK.g * flash * 1.4, SPARK.b * flash * 1.4)
@@ -377,6 +384,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       s.fill.instanceMatrix.needsUpdate = true
     })
     sparkAt.needsUpdate = true
+    parts.shadows.instanceMatrix.needsUpdate = true
     sparkLight.needsUpdate = true
     materials.spark.size = (30 * height) / 768
 
@@ -447,6 +455,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
   return (
     <>
       <group ref={root}>
+        <primitive object={parts.shadows} />
         {parts.sets.map((s, i) => (
           <group key={i}>
             <primitive object={s.ink} />

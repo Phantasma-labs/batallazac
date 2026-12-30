@@ -1,3 +1,4 @@
+import { SPOT_TILT_DEG } from './spot'
 import { fx } from '../timeline/fxTime'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
@@ -18,8 +19,7 @@ const MUZZLE = 0.3
 const ARC = 0.17
 const ARC_MIN = 14
 const ARC_MAX = 120
-/** The light stands north of the board and leans 30 degrees, so a shadow falls this far south of a point for each unit of its height. */
-const SHADOW_SLANT = 0.58
+const SHADOW_SLANT = Math.tan(SPOT_TILT_DEG * Math.PI / 180)
 
 /**
  * The shells of an artillery attack: short bright streaks that leave the attacker one after another, climb in an arc and
