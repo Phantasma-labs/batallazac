@@ -1,16 +1,9 @@
-# Handover (2026-10-29)
-
-**2026-10-29: the general profiles are built and committed locally but NOT yet published. Read "General profiles" below, then follow "Publishing the profiles" before anything else.**
-
-For the next agent (or person) working on the Linux laptop clone. Read this first, then `README.md`; `docs/superpowers/progress/HANDOFF.md`
-is the long history of the timeline work and is **partly stale** (see "Stale docs" below). The workstation (Windows, holds the Blender
-and Resolve masters) answered the clone's `request.md` with this file; `request.md` is deleted.
+# Handover
 
 ## Where things stand
 
 - Live site: `https://toma-zacatecas.phantasmalabs.com` (Cloudflare Worker `toma-zacatecas`; the old `toma-zacatecas.phantomvfx.workers.dev` also works).
-- `master` on GitHub (`Phantasma-labs/batallazac`, public) is the single source of truth. Tests: 658 pass, 1 skipped (after the profiles); `npm run typecheck` is clean.
-- Live today = the PWA build of 2026-10-22. The profile buttons and panel (10 local commits ahead of `origin/master`) are not live until "Publishing the profiles" is done.
+- The last recorded releases shipped the PWA on 2026-10-22 and the general profiles on 2026-10-29. See the verification notes below.
 - Five films play on the timeline, all Spanish: `felipe-angeles` (00:00, resumes at 10:00), `villistas` (12:00), `natera` (16:00), `zacatecas-centro` (17:00), `la-bufa` (19:00). Narration for the map is Spanish.
 - **No English film exists.** The English page plays the Spanish films with English subtitles (`public/videos/*.en.vtt`). The earlier
   note that `videos/villistas-en.mp4` is expected was out of date; nothing in `src/` references it, so a 404 for it is correct.
@@ -25,7 +18,7 @@ and Resolve masters) answered the clone's `request.md` with this file; `request.
 
 To see the films locally, download them from the live site into the git-ignored folder (the keys are the filenames in
 `src/video/videos.ts`), e.g. `curl -o public/videos/natera.mp4 https://toma-zacatecas.phantasmalabs.com/videos/natera.mp4`. Without
-them the app skips a missing film and carries on; `npm test` skips the film-file checks.
+them the app skips a missing film and carries on. Poster and caption tests always run. The full set of timeline MP4s is checked when any one is present.
 
 ## Deploying (read before running `npm run deploy`)
 
@@ -94,24 +87,6 @@ text; the panel closes itself after 90 s untouched and blocks the 10 s end-of-da
 - **Published 2026-10-29**: Worker version `a75e080d-8875-42e4-a95a-f30e4016a873` (previous `fba52799-1fff-471c-b4e1-f3253ea336d5`, the `wrangler rollback` target), the three clips in R2, 10 commits pushed. Checked on the live site (Chromium via Playwright, 1920x1080): each clip answers `Range: bytes=0-1` with 206 and `HEAD` gives 568037 / 453180 / 344257; the six `.jpg` files answer 200; in ES and EN the three buttons sit at the bottom centre, each panel opens, its clip plays once and rests on its last frame, Army is under name/role/years, Skills are bullets, Ángeles reads "30 cañones" / "30 cannons", there is no estimate note, closing resumes the clock from the same minute, no console errors; offline after one play of the Natera clip, the app boots and the stored clip plays through again.
 - Checked in Playwright's WebKit (Safari's engine, on Windows) with an iPad Pro 11 profile, landscape 1194x834, on the live site: the buttons (92x95, tappable) and thumbnails, the three panels opened by tap, each clip starts by itself (muted, inline), plays once and rests on its last frame, tapping the clip replays it, the 44 px X closes, each panel fits without scrolling (18 px text), the clock freezes while a panel is open and resumes on close, and `Range: bytes=0-1`, `0-` and a middle range answer 206 with a correct `Content-Range` for all three clips; no console errors, narration audio plays. **Not proven, still to do on a real iPad:** (1) offline storage: in that WebKit build media requests bypass the worker (nothing reaches `films-v1`, and the existing opening film behaves the same), so the clip played offline from WebKit's own cache and that proves nothing about the worker; run "play a portrait, Share > Add to Home Screen, airplane mode, launch, tap the same portrait"; (2) portrait orientation: the app's own "rotate your device" notice covers the screen, so the panels are landscape-only (existing behaviour); (3) touch feel, Low Power Mode (can block autoplay even of muted video) and the Home Screen app.
 
-### Publishing the profiles
-
-Order matters: R2 first (it only adds three keys), then push, then deploy. Deploying first would ship panels whose clips fall back to the
-Worker's non-range static copy.
-
-1. `git status` clean, `npm test && npm run typecheck`.
-2. `npx wrangler whoami` (the account that owns the Worker `toma-zacatecas`; `npx wrangler login` if not).
-3. Upload the three clips (from this machine, which has the files):
-   ```bash
-   for n in angeles villa natera; do
-     npx wrangler r2 object put toma-zacatecas-films/videos/$n-portrait.mp4 --file public/videos/$n-portrait.mp4 --content-type video/mp4 --remote
-   done
-   ```
-   Sizes in bytes to confirm against: angeles 568037, villa 453180, natera 344257.
-4. `git push origin master` (10 commits).
-5. `npm run deploy:dry`, then `npm run deploy`.
-6. Check the live site (see the checklist in the publish prompt: three ranged requests answer 206, posters and thumbs 200, panels open, a clip rests on its last frame, a second visit works offline after one play).
-
 ## Stale docs (known)
 
 - `docs/superpowers/progress/HANDOFF.md` (2026-10-09/15) is history. Its description of the timeline, events, camera and units is still
@@ -120,7 +95,7 @@ Worker's non-range static copy.
 
 ## Working agreements
 
-- Commit small, push to `master`. Commit messages are `type: subject` (feat, fix, docs, test, chore).
+- Commit small changes separately. Push and deploy only with explicit approval. Commit messages are `type: subject` (feat, fix, docs, test, chore).
 - Never put secrets, API tokens or account ids in the repo (it is public). Third-party and AI-generated media are not under the MIT licence.
 - Windows is case-insensitive: the component is `Force.tsx` because `Formation.tsx` collided with `formation.ts`. Avoid names that differ only by case.
 - Models come from Blender exports (`npm run sync-assets`, needs `EXPORTS_DIR`); only the workstation has them. Do not expect to regenerate them on the clone.
@@ -128,8 +103,8 @@ Worker's non-range static copy.
 ## First five minutes
 
 ```bash
-git pull --rebase
-npm install
+git status --short --branch
+npm ci
 npm test && npm run typecheck
 npm run dev        # http://localhost:5173
 ```
