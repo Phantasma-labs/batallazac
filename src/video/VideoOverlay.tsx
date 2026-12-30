@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { EVENTS } from '../timeline/events'
+import { cycleDialogFocus } from '../ui/dialogFocus'
 import { playback, usePlayback, type Open } from './playback'
 import '../ui/video.css'
 import { pick, t } from '../i18n'
@@ -32,7 +33,9 @@ function Player({ open }: { open: Open }) {
     // Sound is on: the browser may refuse to start it without a gesture, and then a big play button asks for one.
     video.current?.play().catch(() => setNeedsTap(true))
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Tab') {
+        cycleDialogFocus(e, panel.current)
+      } else if (e.key === 'Escape') {
         e.preventDefault()
         playback.close()
       } else if (e.code === 'Space' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON') {
@@ -83,7 +86,6 @@ function Player({ open }: { open: Open }) {
             onPause={() => setPaused(true)}
             onEnded={() => playback.close()}
             onError={() => playback.close()}
-            onClick={toggle}
             onLoadedMetadata={(e) => {
               // The English page: subtitles over the Spanish narration, on from the first frame.
               for (const track of Array.from(e.currentTarget.textTracks)) track.mode = 'showing'
@@ -92,13 +94,19 @@ function Player({ open }: { open: Open }) {
             {file.subtitles && <track default kind="subtitles" srcLang="en" label="English" src={file.subtitles} />}
           </video>
           {!ready && !needsTap && <div className="vo-spin" role="status" aria-label={t('Cargando el video', 'Loading video')} />}
-          {(needsTap || paused) && (
-            <button className="vo-big" onClick={toggle} aria-label={t('Reproducir el video', 'Play video')}>
-              <svg viewBox="0 0 24 24" aria-hidden>
-                <path d="M7 3.5v17l14-8.5z" />
-              </svg>
-            </button>
-          )}
+          <button
+            className="vo-toggle"
+            onClick={toggle}
+            aria-label={paused || needsTap ? t('Reproducir el video', 'Play video') : t('Pausar el video', 'Pause video')}
+          >
+            {(needsTap || paused) && (
+              <span className="vo-big">
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M7 3.5v17l14-8.5z" />
+                </svg>
+              </span>
+            )}
+          </button>
         </div>
       </div>
     </div>
