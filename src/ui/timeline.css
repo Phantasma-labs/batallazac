@@ -30,7 +30,7 @@
  * at most), so the bar keeps its share of the screen: about 14 percent of the height at 1344 x 768, 13 at 1920 x 1080.
  */
 .tl {
-  --px: clamp(1px, min(calc(1px + (100vh - 768px) * 0.0008), calc(1px + (100vw - 1344px) * 0.00045)), 2px);
+  --px: clamp(1px, min(calc(1px + (100cqh - 768px) * 0.0008), calc(1px + (100cqw - 1344px) * 0.00045)), 2px);
   --plate: rgba(24, 17, 10, 0.88);
   --plate-solid: #18110a;
   --edge: rgba(243, 233, 210, 0.2);
@@ -79,7 +79,7 @@
   align-items: flex-end;
   justify-content: flex-end;
   gap: calc(10 * var(--px));
-  max-width: calc(100vw - 40 * var(--px));
+  max-width: calc(100cqw - 40 * var(--px));
   pointer-events: none;
 }
 .tl-plate { position: relative; pointer-events: auto; }
@@ -160,7 +160,7 @@
   right: 0;
   bottom: calc(100% + 8 * var(--px));
   width: calc(470 * var(--px));
-  max-width: 80vw;
+  max-width: 80cqw;
   padding: calc(10 * var(--px)) calc(14 * var(--px)) calc(11 * var(--px));
   color: var(--paper);
   background: rgba(20, 14, 8, 0.97);
@@ -212,7 +212,7 @@
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 75vw;
+  width: 75cqw;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

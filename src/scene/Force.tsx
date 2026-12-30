@@ -12,6 +12,7 @@ import {
   Object3D,
   Points,
   PointsMaterial,
+  Vector3,
   type Group,
   type PerspectiveCamera,
 } from 'three'
@@ -19,7 +20,7 @@ import { clock } from '../timeline/clock'
 import { EVENTS } from '../timeline/events'
 import { fx } from '../timeline/fxTime'
 import { barsAt, lossRanks, presenceOf } from '../timeline/strength'
-import type { ResolvedMarch, Unit } from '../timeline/model'
+import { activeBlasts, type ResolvedMarch, type Unit } from '../timeline/model'
 import '../ui/formation.css'
 import { CLOTH, clothGeometry, clothMaterial } from './flagCloth'
 import {
@@ -61,7 +62,7 @@ import { GUN_MUZZLES, gunAims, muzzleKey } from './gunFire'
 import { LABELS } from './labels'
 import { COLORS, stopPoint } from './marchShared'
 import { screenScale, worldPerPixel } from './screenScale'
-import { keepOutRects, pickLabelSpot } from './unitLabel'
+import { keepOutRects, pickLabelSpot, screenLabels } from './unitLabel'
 import type { Board } from './useBoard'
 import { useHeightField } from './useHeightField'
 import { pick } from '../i18n'
@@ -266,6 +267,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
   const flag = useRef<Group>(null)
   const label = useRef<Group>(null)
   const chip = useRef<HTMLDivElement>(null)
+  const projected = useMemo(() => new Vector3(), [])
   const dummy = useMemo(() => {
     const o = new Object3D()
     o.rotation.order = 'ZXY'
@@ -420,11 +422,25 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
         box.z1 = Math.max(box.z1, cz)
       }
       const wpp = worldPerPixel(camera, st, height)
-      const spot = pickLabelSpot(box, chipHalf * wpp, 11 * wpp, keepOut, l.spot, 5 * wpp)
+      const { width } = state.size
+      const labels = screenLabels(state.clock.elapsedTime, width, height)
+      const blast = activeBlasts(EVENTS, t)[0]
+      const center = blast && board.places.get(blast.blast.at)
+      const blocked = (x: number, z: number) => {
+        if (center && Math.abs(center.x - x) < (chipHalf + 70) * wpp && Math.abs(center.z - z) < 95 * wpp) return true
+        projected.set(x, ground(x, z), z).project(camera)
+        return labels.blocked((1 + projected.x) * width / 2, (1 - projected.y) * height / 2, chipHalf)
+      }
+      const spot = pickLabelSpot(box, chipHalf * wpp, 11 * wpp, keepOut, l.spot, 7 * wpp, blocked)
       const glide = Number.isNaN(l.labelX) ? 1 : 1 - Math.exp(-9 * delta)
       l.labelX = Number.isNaN(l.labelX) ? spot.x : l.labelX + (spot.x - l.labelX) * glide
       l.labelZ = Number.isNaN(l.labelZ) ? spot.z : l.labelZ + (spot.z - l.labelZ) * glide
       label.current.position.set(l.labelX, ground(l.labelX, l.labelZ), l.labelZ)
+      if (chip.current) {
+        const hidden = blocked(l.labelX, l.labelZ) || (squad === 'stayers' && t <= apart)
+        chip.current.style.visibility = hidden ? 'hidden' : 'visible'
+        if (!hidden) labels.reserve((1 + projected.x) * width / 2, (1 - projected.y) * height / 2, chipHalf)
+      }
     }
   })
 

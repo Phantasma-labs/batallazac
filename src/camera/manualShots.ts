@@ -33,7 +33,7 @@ export const MANUAL_SHOTS: Shots = {
   '12:00': { position: { x: -471, y: 1875, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
   '13:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
   '16:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
-  '17:00': { position: { x: -27, y: 1563, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 12.97, dof: { focusDistance: 1781.52, blur: 1, range: 167 } },
+  '17:00': { position: { x: -84, y: 1563, z: 919 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 12.97, dof: { focusDistance: 1781.52, blur: 1, range: 167 } },
   '18:00': { position: { x: 66, y: 1662, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 16.47, dof: { focusDistance: 1894.4, blur: 1, range: 245 } },
   '19:00': { position: { x: 323, y: 1722, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 11.5, dof: { focusDistance: 1962.82, blur: 1, range: 216 } },
 }
