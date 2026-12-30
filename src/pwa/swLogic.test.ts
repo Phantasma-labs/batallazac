@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { filmChanged, parseRange, partialResponse, routeOf } from './swLogic'
+import { filmChanged, isFilmResponse, parseRange, partialResponse, routeOf } from './swLogic'
+
+describe('isFilmResponse', () => {
+  it('accepts MP4 metadata with optional parameters', () => {
+    expect(isFilmResponse(new Response(null, { headers: { 'content-type': 'Video/MP4; codecs=avc1' } }))).toBe(true)
+  })
+  it('rejects HTML fallbacks, empty movies, missing types and partial downloads', () => {
+    expect(isFilmResponse(new Response('<html>', { headers: { 'content-type': 'text/html' } }))).toBe(false)
+    expect(isFilmResponse(new Response(null))).toBe(false)
+    expect(isFilmResponse(new Response(null, { headers: { 'content-type': 'video/mp4', 'content-length': '0' } }))).toBe(false)
+    expect(isFilmResponse(new Response(null, { status: 206, headers: { 'content-type': 'video/mp4' } }))).toBe(false)
+  })
+})
 
 const ORIGIN = 'https://x'
 const get = { method: 'GET', mode: 'no-cors' }

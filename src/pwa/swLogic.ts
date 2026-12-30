@@ -5,6 +5,12 @@ export type Route = 'film' | 'page' | 'app' | 'ignore'
 
 const FILM = /\/videos\/[^/]+\.mp4$/
 
+/** A missing movie can return the host's HTML fallback with status 200, even on HEAD. */
+export function isFilmResponse(response: Response): boolean {
+  return response.status === 200 && response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'video/mp4'
+    && response.headers.get('content-length') !== '0'
+}
+
 export function routeOf(url: URL, request: { method: string; mode: string }, origin: string): Route {
   if (request.method !== 'GET' || url.origin !== origin) return 'ignore'
   if (FILM.test(url.pathname)) return 'film'
