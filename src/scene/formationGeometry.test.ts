@@ -10,6 +10,16 @@ const box = (g: { computeBoundingBox(): void; boundingBox: { min: { x: number; y
 }
 
 describe('formation geometry', () => {
+  it('shares slab vertices without dropping triangles from bars or gun barrels', () => {
+    for (const kind of ['bar', 'gun'] as const) {
+      for (const [layer, geometry] of Object.entries(pieceGeometry(kind))) {
+        const slabs = kind === 'gun' && layer !== 'fill' ? 2 : 1
+        const corners = 6 * 7 * 7 * 2 * 3 * slabs // six faces, seven subdivisions per axis
+        expect(geometry.index?.count).toBe(corners)
+        expect(geometry.getAttribute('position').count).toBeLessThan(corners / 2)
+      }
+    }
+  })
   it('pushes a square outward by the offset on every side', () => {
     const square = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }]
     const out = offsetPolygon(square, 0.5)

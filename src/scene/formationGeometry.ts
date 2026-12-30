@@ -1,6 +1,6 @@
 import { ExtrudeGeometry, Shape, type BufferGeometry } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { BAR, CHEVRON, EDGE, GUN, type Kind } from './formation'
 
 type P = { x: number; y: number }
@@ -53,7 +53,9 @@ function prism(outline: readonly P[], height: number, bevel: number): BufferGeom
 /** A rounded slab `along` x `across` (x forward, z to the right) and `height` tall, its base sunk into the ground, centred at (cx, 0). */
 function slab(along: number, across: number, height: number, radius: number, cx = 0): BufferGeometry {
   const g = new RoundedBoxGeometry(along, height + SINK, across, 3, Math.min(radius, along / 2 - 0.01, across / 2 - 0.01))
-  return g.translate(cx, (height + SINK) / 2 - SINK, 0)
+  // RoundedBoxGeometry repeats each triangle's corners. Index matching positions,
+  // normals and UVs once, before the layers are instanced across all formations.
+  return mergeVertices(g.translate(cx, (height + SINK) / 2 - SINK, 0), 1e-6)
 }
 
 const cache = new Map<Kind, Layers>()
