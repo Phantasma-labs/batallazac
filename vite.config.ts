@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { precachePlugin } from './src/pwa/precachePlugin'
+import { precachePlugin } from './src/pwa/precachePlugin.ts'
 
 export default defineConfig({
   base: './',
