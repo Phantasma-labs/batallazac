@@ -1,4 +1,4 @@
-import { contentRange, type R2Range } from './range'
+import { contentRange, parseRange, rangeBounds, type R2Range } from './range'
 
 /**
  * The page is static (Workers static assets, ./dist); this Worker only runs first for the films (`run_worker_first` in wrangler.jsonc).
@@ -37,25 +37,30 @@ export default {
     const key = decodeURIComponent(url.pathname.slice(1)) // "videos/natera.mp4"
 
     if (request.method === 'HEAD') {
-      const object = await env.FILMS.head(key)
+      const object = await env.FILMS.head(key).catch(() => undefined)
+      if (object === undefined) return new Response(null, { status: 503 })
       if (!object) return env.ASSETS.fetch(request)
       const headers = headersOf(object)
       headers.set('content-length', String(object.size))
       return new Response(null, { headers })
     }
 
-    const ranged = request.headers.has('range')
+    const range = parseRange(request.headers.get('range'))
     let object: R2ObjectBody | null
     try {
-      object = await env.FILMS.get(key, ranged ? { range: request.headers } : undefined)
+      object = await env.FILMS.get(key, range ? { range: request.headers } : undefined)
     } catch {
-      // A range R2 cannot satisfy (past the end of the file).
-      const whole = await env.FILMS.head(key)
-      return new Response(null, { status: 416, headers: whole ? { 'content-range': `bytes */${whole.size}` } : {} })
+      // Only report a bad range if the object's size confirms it.
+      const whole = range && await env.FILMS.head(key).catch(() => null)
+      if (range && whole) {
+        const { start, end } = rangeBounds(range, whole.size)
+        if (start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${whole.size}` } })
+      }
+      return new Response(null, { status: 503 })
     }
     if (!object) return env.ASSETS.fetch(request)
     const headers = headersOf(object)
-    if (ranged && object.range) {
+    if (range && object.range) {
       headers.set('content-range', contentRange(object.range, object.size))
       return new Response(object.body, { status: 206, headers })
     }

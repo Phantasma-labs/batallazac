@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { filmChanged, isFilmResponse, parseRange, partialResponse, routeOf } from './swLogic'
+import { parseRange } from '../../worker/range'
+import { filmChanged, isFilmResponse, partialResponse, routeOf } from './swLogic'
 
 describe('isFilmResponse', () => {
   it('accepts MP4 metadata with optional parameters', () => {
