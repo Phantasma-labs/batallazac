@@ -85,7 +85,7 @@ async function film(event: FetchEvent): Promise<Response> {
   return partialResponse(await stored.blob(), request.headers.get('range'), stored.headers.get('content-type') ?? undefined)
 }
 
-/** Stores the whole film (one download at a time per film). A failure, offline or out of room, leaves no entry and is not an error. */
+/** Cache.put replaces the old entry only after the full body has been stored successfully. */
 async function cacheFilm(url: string): Promise<void> {
   if (downloading.has(url)) return
   downloading.add(url)
@@ -99,14 +99,13 @@ async function cacheFilm(url: string): Promise<void> {
   }
 }
 
-/** Once per run of the worker, when online: a film replaced on the server under the same name is dropped and fetched again. */
+/** Once per run of the worker, refresh a changed film while continuing to serve the old one. */
 async function revalidate(url: string, storedEtag: string | null): Promise<void> {
   if (checked.has(url)) return
   checked.add(url)
   try {
     const head = await fetch(url, { method: 'HEAD', cache: 'no-store' })
     if (isFilmResponse(head) && filmChanged(storedEtag, head.headers.get('etag'))) {
-      await (await caches.open(FILMS)).delete(url)
       await cacheFilm(url)
     }
   } catch {
