@@ -62,6 +62,7 @@ export function CityAtmosphere({ centre, ground, heat }: {
   }, [centre, ground])
   useEffect(() => () => geometry.dispose(), [geometry])
 
+  const prepared = useRef(false)
   useFrame(() => {
     const blast = activeBlasts(EVENTS, clock.time).find(b => b.blast.at === 'centro')
     const age = blast?.age ?? -1
@@ -77,6 +78,13 @@ export function CityAtmosphere({ centre, ground, heat }: {
         looks.setXYZ(count, alpha * (puff.side ? 0.72 : 0.92) * blast.strength, Math.abs(puff.side), puff.seed * 6 + t)
         count++
       }
+    }
+    // Submit one zero-size instance with the first map frame. This initializes
+    // the shader, attributes and texture before the first puff, without touching
+    // any pixels. A compile-only warmup still stalls on first use on ANGLE.
+    if (!prepared.current) {
+      prepared.current = true
+      if (!count) count = 1
     }
     mesh.current!.visible = count > 0
     geometry.instanceCount = count
