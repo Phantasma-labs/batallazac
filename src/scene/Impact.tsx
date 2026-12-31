@@ -5,14 +5,14 @@ import { Color, Group, Mesh, PlaneGeometry, SpriteMaterial, type PerspectiveCame
 import { SMOKE_VARIANTS, flashTexture, glowTexture, smokeTexture } from './effectTextures'
 import { GROUND_RADIUS, groundBurstMaterial } from './groundBurstGlow'
 import { useHeightMap } from './heightMap'
-import { WIND, effectUnit, flashLevel, flicker, hash01, muzzleLevel, puffAt, puffLook, ringLook, shellAt, type ImpactKind } from './impactEffect'
+import { WIND, effectUnit, flashLevel, flicker, hash01, muzzleLevel, plumeTiming, puffAt, puffLook, ringLook, shellAt, type ImpactKind } from './impactEffect'
 import { worldPerPixel } from './screenScale'
 import { soft } from './softSprite'
 import type { LiveAttack } from './Tracers'
 
 /** The smoke's tint: lit orange from inside while the fire is under it, a dark blue-grey once it has cooled (linear colour; the texture is neutral). */
-const LIT_SMOKE = new Color(0.5, 0.2, 0.065)
-const COOL_SMOKE = new Color(0.17, 0.19, 0.25)
+const LIT_SMOKE = new Color(1.1, 0.32, 0.055)
+const COOL_SMOKE = new Color(0.31, 0.285, 0.26)
 const scratch = new Color()
 
 /**
@@ -56,7 +56,7 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
     const { strength, from, to } = live.current
     root.visible = strength > 0
     if (strength <= 0) return
-    const time = fx.time
+    const { time, rise, blast } = plumeTiming(live.current.blastAge, fx.time)
     const wpp = worldPerPixel(camera, to, height)
     const show = Math.min(strength * 2, 1)
     // The burst grows to its full size as the attack fades in and shrinks as it fades out.
@@ -68,8 +68,8 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
     ground.position.set(0, 0, 0)
     material.uniforms.uCenter.value.set(to.x, to.z)
     material.uniforms.uScale.value = U * GROUND_RADIUS * P
-    material.uniforms.uStrength.value = show
-    material.uniforms.uCore.value = fl
+    material.uniforms.uStrength.value = show * Math.min(1, rise * 12)
+    material.uniforms.uCore.value = blast ? blast.bloom * 3 + 0.12 : fl
     const rings = material.uniforms.uRing.value as Vector4[]
     const levels = material.uniforms.uLevel.value as number[]
 
@@ -77,17 +77,17 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
     const baseX = to.x, baseZ = to.z - 0.3 * U * P
 
     // Fire core: a bright, flickering heart under the plume.
-    core.sprite.visible = true
+    core.sprite.visible = !blast || blast.spread > 0.3
     core.sprite.position.set(baseX + 0.05 * U, to.y + 0.34 * U * P, baseZ + 0.1 * U)
-    core.sprite.scale.setScalar(1.6 * U * P * fl)
+    core.sprite.scale.setScalar((blast ? 0.94 : 1.6) * U * P * fl)
     core.push.value = 8
-    ;(core.sprite.material as SpriteMaterial).opacity = Math.min(show * (0.82 + 0.18 * fl), 1)
+    ;(core.sprite.material as SpriteMaterial).opacity = show * (blast ? 0.45 * rise : 0.82 + 0.18 * fl)
 
     let muzzleBright = 0
     let muzzleShell = 0
     for (let k = 0; k < kind.shells; k++) {
       const sh = shellAt(kind, k, time, seed)
-      const level = flashLevel(sh.since)
+      const level = flashLevel(sh.since) * (blast ? 0.24 * rise : 1)
       const f = flashes[k]
       f.sprite.visible = level > 0.02
       if (f.sprite.visible) {
@@ -98,9 +98,9 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
         m.opacity = Math.min(level * 1.3, 1) * show
         m.rotation = hash01(sh.cycle * 3.3 + k) * Math.PI * 2
       }
-      const ring = kind.tracers ? ringLook(sh.since) : { spread: 0, alpha: 0 }
-      rings[k].set(ring.spread, ring.alpha, sh.scatter.x * P, sh.scatter.z * P)
-      levels[k] = level
+      const ring = blast && k === 0 ? { spread: blast.spread, alpha: blast.ring } : kind.tracers ? ringLook(sh.since) : { spread: 0, alpha: 0 }
+      rings[k].set(ring.spread, ring.alpha, blast ? 0 : sh.scatter.x * P, blast ? 0 : sh.scatter.z * P)
+      levels[k] = blast ? 0 : level
       if (kind.tracers) {
         const ml = muzzleLevel(sh.phase)
         if (ml > muzzleBright) {
@@ -128,19 +128,19 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
       const p = puffAt(i, kind.puffs, time, seed, 3.8)
       const look = puffLook(p.age)
       const s = smoke[i]
-      const alpha = Math.min(look.alpha * kind.smoke * 0.92, 0.9) * show
+      const alpha = Math.min(look.alpha * kind.smoke * 0.84, 0.86) * show * Math.sqrt(rise)
       s.sprite.visible = alpha > 0.01
       if (!s.sprite.visible) continue
-      const x = baseX + (p.r - 0.5) * kind.scatter * U * P * 0.9 + WIND.x * look.drift * U * P
-      const y = to.y + (0.3 + look.rise) * U * P
-      const z = baseZ + (p.r2 - 0.5) * kind.scatter * U * P * 0.9 + WIND.z * look.drift * U * P
+      const x = baseX + rise * (p.r - 0.5) * kind.scatter * U * P * 0.9 + WIND.x * look.drift * U * P * rise
+      const y = to.y + (0.3 + look.rise * rise) * U * P
+      const z = baseZ + (p.r2 - 0.5) * kind.scatter * U * P * 0.9 + WIND.z * look.drift * U * P * rise * 0.62
       s.sprite.position.set(x, y, z)
-      s.sprite.scale.setScalar(look.size * U * P)
+      s.sprite.scale.setScalar(look.size * U * P * (0.52 + 0.42 * rise))
       s.push.value = Math.min(Math.max((y - to.y) * 0.8, 6), 40)
       const m = s.sprite.material as SpriteMaterial
       m.opacity = alpha
-      m.rotation = (p.r - 0.5) * 0.7
-      m.color.copy(scratch.copy(COOL_SMOKE).lerp(LIT_SMOKE, look.warm))
+      m.rotation = (p.r - 0.5) * (0.8 + p.age * 1.4)
+      m.color.copy(scratch.copy(COOL_SMOKE).lerp(LIT_SMOKE, look.warm * (blast ? blast.bloom : 0.6)))
     }
   })
 

@@ -10,7 +10,7 @@ import { tracerMaterial } from './tracerGlow'
 import { worldPerPixel } from './screenScale'
 
 /** What the attack the effects belong to looks like right now; the arrow's frame loop keeps it up to date. */
-export type LiveAttack = { strength: number; from: Vec3; to: Vec3; /** The barrel mouths of the guns firing on the target, which the shells leave from one after another; the attacker's place when none. */ muzzles?: readonly Vec3[] }
+export type LiveAttack = { blastAge?: number; strength: number; from: Vec3; to: Vec3; /** The barrel mouths of the guns firing on the target, which the shells leave from one after another; the attacker's place when none. */ muzzles?: readonly Vec3[] }
 
 const TRACER_PIXELS = 12
 /** Muzzle height above the attacker's ground point, in effect units. */

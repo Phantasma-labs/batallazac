@@ -145,6 +145,12 @@ export function blastLook(age: number): { bloom: number; spread: number; ring: n
   }
 }
 
+/** The city blast can be visited by seeking directly, independently of elapsed playback time. */
+export function plumeTiming(age: number | undefined, elapsed: number) {
+  if (age === undefined) return { time: elapsed, rise: 1, blast: null }
+  return { time: age * 0.19, rise: 1 - Math.exp(-age / 4), blast: blastLook(age) }
+}
+
 /** The way the wind blows the smoke, on the ground (x, z): toward the north-east, the same everywhere on the board. */
 export const WIND = { x: 0.72, z: -0.69 }
 
