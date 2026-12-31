@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three'
+import { buildTrack, trackKeys } from './track'
 import { describe, expect, it } from 'vitest'
 import {
   MANUAL_SHOTS,
@@ -30,15 +31,27 @@ const shot = (patch: Partial<ManualShot> = {}): ManualShot => ({
 const forward = (q: Quaternion) => new Vector3(0, 0, -1).applyQuaternion(q)
 
 describe('the shot times', () => {
-  it('are the seven points of the day, in order', () => {
-    expect(SHOT_KEYS).toEqual(['10:00', '11:00', '11:30', '12:00', '13:00', '16:00', '17:00', '18:00', '19:00'])
-    expect(SHOT_KEYS.map((k) => SHOT_MINUTES[k])).toEqual([600, 660, 690, 720, 780, 960, 1020, 1080, 1140])
+  it('are the points of the day, in order', () => {
+    expect(SHOT_KEYS).toEqual(['10:00', '11:00', '11:30', '12:00', '13:00', '16:00', '16:40', '16:49', '16:57', '17:00', '17:05', '18:00', '19:00'])
+    expect(SHOT_KEYS.map((k) => SHOT_MINUTES[k])).toEqual([600, 660, 690, 720, 780, 960, 1000, 1009, 1017, 1020, 1025, 1080, 1140])
   })
 })
 
 describe('the committed shots', () => {
-  it('has a hand-placed camera for each of the seven points', () => {
+  it('has a hand-placed camera for each of the points', () => {
     expect(Object.keys(MANUAL_SHOTS)).toEqual([...SHOT_KEYS])
+  })
+  it('widens at departure and holds the city framing through impact', () => {
+    const impact = MANUAL_SHOTS['17:00']!
+    const at = buildTrack(trackKeys(impact, MANUAL_SHOTS, t => t))
+    expect(at(1000).fovDeg).toBeGreaterThan(impact.fovDeg)
+    expect(at(1000).position.x).toBeLessThan(at(1010).position.x)
+    expect(at(1010).position.x).toBeLessThan(impact.position.x)
+    for (const t of [1017, 1018.5, 1020, 1024, 1025]) {
+      expect(at(t).position).toEqual(impact.position)
+      expect(at(t).fovDeg).toBeCloseTo(impact.fovDeg)
+      expect(at(t).dof.focusDistance).toBeCloseTo(impact.dof.focusDistance)
+    }
   })
   it('is well-formed (every number finite, the lens inside the range the panel allows)', () => {
     expect(parseShots(JSON.stringify({ shots: MANUAL_SHOTS }))).toEqual(MANUAL_SHOTS)
