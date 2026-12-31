@@ -5,12 +5,14 @@ import { Color, Group, Mesh, PlaneGeometry, SpriteMaterial, type PerspectiveCame
 import { SMOKE_VARIANTS, flashTexture, glowTexture, smokeTexture } from './effectTextures'
 import { GROUND_RADIUS, groundBurstMaterial } from './groundBurstGlow'
 import { useHeightMap } from './heightMap'
-import { WIND, effectUnit, flashLevel, flicker, hash01, muzzleLevel, plumeTiming, puffAt, puffLook, ringLook, shellAt, type ImpactKind } from './impactEffect'
+import { useHeightField } from './useHeightField'
+import { debrisPool } from './debris'
+import { EXPLOSION, WIND, effectUnit, flashLevel, flicker, hash01, muzzleLevel, plumeTiming, puffAt, puffLook, ringLook, shellAt, type ImpactKind } from './impactEffect'
 import { worldPerPixel } from './screenScale'
 import { soft } from './softSprite'
 import type { LiveAttack } from './Tracers'
 
-/** The smoke's tint: lit orange from inside while the fire is under it, a dark blue-grey once it has cooled (linear colour; the texture is neutral). */
+/** The smoke's tint: lit orange from inside while the fire is under it, a charcoal grey once it has cooled (linear colour; the texture is neutral). */
 const LIT_SMOKE = new Color(1.1, 0.32, 0.055)
 const COOL_SMOKE = new Color(0.31, 0.285, 0.26)
 const scratch = new Color()
@@ -27,8 +29,11 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const height = useThree((s) => s.size.height)
   const heights = useHeightMap()
+  const terrain = useHeightField()
   const parts = useMemo(() => {
     const root = new Group()
+    const debris = kind === EXPLOSION ? debrisPool(1, true, seed) : kind.tracers ? debrisPool(kind.shells, false, seed) : null
+    if (debris) root.add(debris.mesh)
     const geometry = new PlaneGeometry(2, 2, 28, 28)
     geometry.rotateX(-Math.PI / 2)
     const material = groundBurstMaterial(fire, heights)
@@ -42,11 +47,12 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
     const exhaust = Array.from({ length: kind.tracers ? kind.shells : 0 }, (_, i) => soft(smokeTexture(i), 5))
     for (const puff of exhaust) root.add(puff.sprite)
     root.add(ground, ...smoke.map((s) => s.sprite), core.sprite, ...flashes.map((s) => s.sprite), muzzle.sprite)
-    return { root, ground, material, geometry, smoke, core, flashes, muzzle, exhaust }
-  }, [kind, fire, heights])
+    return { root, ground, material, geometry, smoke, core, flashes, muzzle, exhaust, debris }
+  }, [kind, fire, heights, seed])
   useEffect(
     () => () => {
       parts.geometry.dispose()
+      parts.debris?.dispose()
       parts.material.dispose()
       for (const s of [...parts.smoke, parts.core, ...parts.flashes, parts.muzzle, ...parts.exhaust]) s.sprite.material.dispose()
     },
@@ -87,6 +93,7 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
 
     let muzzleBright = 0
     let muzzleShell = 0
+    if (blast) parts.debris?.burst(to, U, time / 2.15, 0, terrain)
     for (let k = 0; k < kind.shells; k++) {
       const sh = shellAt(kind, k, time, seed)
       const level = flashLevel(sh.since) * (blast ? 0.24 * rise : 1)
@@ -106,6 +113,8 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
       rings[k].set(ring.spread, ring.alpha, sh.scatter.x * offset, sh.scatter.z * offset)
       levels[k] = blast ? 0 : level
       if (kind.tracers) {
+        const x = to.x + sh.scatter.x * U, z = to.z + sh.scatter.z * U
+        parts.debris?.burst({ x, y: terrain(x, z), z }, U * 0.36, sh.since / 0.72, sh.cycle + k, terrain)
         const puff = parts.exhaust[k].sprite
         const guns = live.current.muzzles
         const origin = guns?.length ? guns[k % guns.length] : from
@@ -127,6 +136,7 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
       }
     }
 
+    parts.debris?.finish()
     muzzle.sprite.visible = kind.tracers && muzzleBright > 0.02
     if (muzzle.sprite.visible) {
       // The flash is at the mouth of the gun whose shell this is (the same gun the tracer leaves from), or at the attacker's place.
