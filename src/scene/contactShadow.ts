@@ -1,7 +1,6 @@
-import { InstancedMesh, PlaneGeometry, ShaderMaterial } from 'three'
+import { InstancedMesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three'
 import type { HeightMap } from './heightMap'
 import { BAR, EDGE } from './formation'
-import { SPOT_TILT_DEG } from './spot'
 
 /** A soft footprint per piece, sharing the formation's transforms and the terrain height texture. */
 export function contactShadows(count: number, height: HeightMap) {
@@ -13,17 +12,17 @@ export function contactShadows(count: number, height: HeightMap) {
     uniforms: {
       uHeight: { value: height.texture },
       uBox: { value: height.box },
-      uOffset: { value: BAR.height * Math.tan(SPOT_TILT_DEG * Math.PI / 180) },
+      uOffset: { value: new Vector2() },
     },
     vertexShader: /* glsl */ `
       uniform sampler2D uHeight;
       uniform vec4 uBox;
-      uniform float uOffset;
+      uniform vec2 uOffset;
       varying vec2 vLocal;
       void main() {
         mat4 world = modelMatrix * instanceMatrix;
         vec2 p = (world * vec4(position, 1.0)).xz;
-        p.y += uOffset * length(world[0].xyz);
+        p += uOffset * length(world[0].xyz);
         vec2 st = (p - uBox.xy) * vec2(uBox.z, -uBox.w);
         float y = texture2D(uHeight, st).r + 0.45;
         vLocal = uv * 2.0 - 1.0;

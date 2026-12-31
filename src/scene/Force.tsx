@@ -1,5 +1,6 @@
 import { Html } from '@react-three/drei'
 import { contactShadows } from './contactShadow'
+import { daylight } from './daylight'
 import { useHeightMap } from './heightMap'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react'
@@ -390,6 +391,9 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       s.fill.instanceMatrix.needsUpdate = true
     })
     sparkAt.needsUpdate = true
+    // Offset the centre by half the projected height so the footprint stays attached.
+    const light = daylight(t).direction
+    parts.shadows.material.uniforms.uOffset.value.set(light.x, light.z).multiplyScalar(-BAR.height / 2)
     parts.shadows.instanceMatrix.needsUpdate = true
     sparkLight.needsUpdate = true
     materials.spark.size = (30 * height) / 768

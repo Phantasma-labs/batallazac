@@ -1,19 +1,15 @@
-import { useThree } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
-import { Object3D } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { Object3D, type DirectionalLight, type HemisphereLight } from 'three'
+import { clock } from '../timeline/clock'
+import { daylight } from './daylight'
 import { useFramedPoints } from '../camera/framing'
 import { EAST_CROP, REFERENCE_ASPECT, lockedRig, viewGroundZ, wideShot } from '../camera/locked'
 import { cropEast, rimOf, type Bounds } from '../camera/math'
 import { SPOT_TILT_DEG, spotRig } from './spot'
 
-// Cooler skylight separates shaded slopes from the warm sun.
-const FILL = { sky: '#eee9e4', ground: '#8a7a5a', intensity: 0.46 }
-/**
- * Warm white, as the sun was. `onGround` is how bright level ground is under the middle of the pool (no distance
- * falloff: `decay` 0); the light's own intensity is that divided by cos(tilt), so the exposure stays the same
- * whatever the elevation (it was 1.85 at a 22 degree tilt; 1.715 before the ambient light was raised, 1.27 with it).
- */
-const SPOT = { color: '#fff1d6', onGround: 1.42 }
+// Keep the static pool and its cached shadows as a soft fill beneath the moving sun.
+const SPOT = { color: '#fff5eb', onGround: 0.52 }
 /**
  * Shadows: a variance shadow map, blurred a little. `intensity` < 1 keeps them from going black. The map is rendered
  * once, so 4096 costs memory, not frame time; `radius` is in map texels, so a smaller one is a crisper edge.
@@ -23,10 +19,19 @@ const SHADOW = { mapSize: 4096, intensity: 0.9, radius: 1.5, blurSamples: 16, bi
 /**
  * A spot light from the north (52 degrees above the horizon), centred on the middle of the ground the opening view
  * shows, with a wide soft cone: brightest in the middle of the screen, easing off toward its corners (a vignette).
- * Plus a soft sky/ground fill so nothing goes dark.
- * Until the board is known only the fill is lit.
+ * The moving key and cool sky share a clock with the soft footprints.
  */
 export function Lighting({ bounds }: { bounds: Bounds | null }) {
+  const sun = useRef<DirectionalLight>(null)
+  const sky = useRef<HemisphereLight>(null)
+  useFrame(() => {
+    if (!sun.current || !sky.current) return
+    const light = daylight(clock.time)
+    sun.current.position.copy(light.direction)
+    sun.current.color.copy(light.sun)
+    sun.current.intensity = light.intensity
+    sky.current.color.copy(light.sky)
+  })
   const mustSee = useFramedPoints()
   const rig = useMemo(() => {
     if (!bounds) return null
@@ -53,7 +58,8 @@ export function Lighting({ bounds }: { bounds: Bounds | null }) {
 
   return (
     <>
-      <hemisphereLight args={[FILL.sky, FILL.ground, FILL.intensity]} />
+      <hemisphereLight ref={sky} groundColor="#88765e" intensity={0.62} />
+      <directionalLight ref={sun} />
       {rig && (
         <>
           <primitive object={target} />
