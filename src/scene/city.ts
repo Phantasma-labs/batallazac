@@ -26,7 +26,7 @@ const streets = [
 ] as const
 
 // Principal roads through the gaps in the blocks, west to east and uphill.
-const avenues = [
+export const avenues = [
   [[-182, 82], [-135, 67], [-84, 51], [-52, 42], [-2, 33], [48, 31], [78, 34]],
   [[-153, 7], [-142, 24], [-130, 49], [-116, 79], [-109, 92]],
   [[-73, -25], [-63, 2], [-54, 24], [-49, 43], [-42, 71], [-37, 85]],
@@ -34,6 +34,8 @@ const avenues = [
   [[3, 74], [6, 52], [3, 29], [0, 13], [22, 11], [58, -1]],
   [[-146, 0], [-97, -22], [-51, -43], [-13, -60], [21, -68]],
 ] as const
+
+export const cathedral = { x: -46, z: -14, yaw: -0.33 }
 
 const roofs = ['#deb58c', '#ce9779', '#e0b58d', '#ebcda4', '#b77660', '#ce9c78']
 const stone = '#ffcba6', trim = '#fff2cf', recess = '#542f2a', tile = '#cd7157'
@@ -130,7 +132,7 @@ export function cityGeometry(ground: HeightField, centre: { x: number; z: number
   // A deliberately enlarged landmark on the west side of the blast plaza.
   // Latin cross, lower side aisles, octagonal drum and paired bell towers.
   landmark = true
-  anchor(-46, -14, -0.33)
+  anchor(cathedral.x, cathedral.z, cathedral.yaw)
   placement.scale(new Vector3(1.12, 1.26, 1.12))
   shape(0, -0.6, 0, 36, 3, 44, '#edc78e')
   shape(0, 1, 0, 31, 1, 39, '#b57552')
