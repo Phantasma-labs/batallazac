@@ -1,10 +1,10 @@
-import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { Box3, TextureLoader, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from 'three'
 import { boundsFromBox, lowestRimY, type Bounds } from '../camera/math'
 import { bumpScaleFromSearch, floorNormalMapUrl } from './bump'
-import { DRACO_PATH, FLOOR } from './sceneAssets'
+import { FLOOR } from './sceneAssets'
+import { useFloor } from './useFloor'
 
 const BUMP_SCALE = bumpScaleFromSearch(window.location.search) // ?bump=off or ?bump=1.2
 
@@ -30,7 +30,7 @@ function worldVertices(root: Object3D): number[] {
  * just works. It must not overwrite the GLB's own materials (the frame is a different material).
  */
 export function Terrain({ onBounds }: { onBounds: (bounds: Bounds) => void }) {
-  const { scene } = useGLTF(FLOOR.model, DRACO_PATH)
+  const scene = useFloor()
   const maxAnisotropy = useThree((s) => s.gl.capabilities.getMaxAnisotropy())
 
   useLayoutEffect(() => {

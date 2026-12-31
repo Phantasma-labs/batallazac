@@ -1,4 +1,3 @@
-import { useGLTF } from '@react-three/drei'
 import { useMemo } from 'react'
 import type { Object3D } from 'three'
 import { useFloorLayout } from '../camera/framing'
@@ -8,7 +7,7 @@ import type { Vec3 } from '../camera/math'
 import { eventShots } from '../camera/shots'
 import { makeHeightIndex } from './heightIndex'
 import { onGround, placePoints } from './places'
-import { DRACO_PATH, FLOOR } from './sceneAssets'
+import { useFloor } from './useFloor'
 
 export type Board = {
   /** The clickable hotspots, in world coordinates. */
@@ -28,7 +27,7 @@ const cache = new WeakMap<Object3D, Map<string, Board>>()
  * and moved hills), and the ground height. Built once per floor and shared by the camera, the pins and the marching flags.
  */
 export function useBoard(): Board {
-  const { scene } = useGLTF(FLOOR.model, DRACO_PATH)
+  const scene = useFloor()
   const { stretch, shifts } = useFloorLayout()
   return useMemo(() => {
     const key = JSON.stringify([stretch, shifts])

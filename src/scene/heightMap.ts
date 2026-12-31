@@ -1,4 +1,3 @@
-import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo } from 'react'
 import {
@@ -18,7 +17,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three'
-import { DRACO_PATH, FLOOR } from './sceneAssets'
+import { useFloor } from './useFloor'
 
 /** The terrain's height seen from straight above, on the GPU, so a ribbon can be laid over any slope without ray-casting it. */
 export type HeightMap = {
@@ -91,7 +90,7 @@ function draw(gl: WebGLRenderer, entry: Entry) {
  * The texture exists from the first render and is filled before the first frame.
  */
 export function useHeightMap(): HeightMap {
-  const { scene: floor } = useGLTF(FLOOR.model, DRACO_PATH)
+  const floor = useFloor()
   const gl = useThree((s) => s.gl)
   const entry = useMemo(() => {
     const known = cache.get(floor)
