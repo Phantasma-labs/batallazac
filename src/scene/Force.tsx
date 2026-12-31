@@ -34,6 +34,7 @@ import {
   GUN,
   attackingAt,
   blendOf,
+  deploymentAt,
   chevronXs,
   columnSnake,
   dampAngle,
@@ -149,8 +150,6 @@ type Live = Pose & {
   walk: number
   fire: number
   wave: number
-  /** 0 in a column .. 1 deployed in a front: eased. */
-  deploy: number
   labelX: number
   labelZ: number
   box: { x0: number; x1: number; z0: number; z1: number }
@@ -291,7 +290,6 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     walk: 0,
     fire: 0,
     wave: 0,
-    deploy: NaN,
     labelX: NaN,
     labelZ: NaN,
     box: { x0: 0, x1: 0, z0: 0, z1: 0 },
@@ -319,8 +317,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     l.yaw = l.yaw === null ? turn : dampAngle(l.yaw, turn, delta)
     l.walk += ((st.walking && clock.playing ? 1 : 0) - l.walk) * (1 - Math.exp(-8 * delta))
     l.fire += ((attackingAt(aims, t) && !st.walking ? 1 : 0) - l.fire) * (1 - Math.exp(-6 * delta))
-    const deployed = st.walking ? 0 : 1
-    l.deploy = Number.isNaN(l.deploy) ? deployed : l.deploy + (deployed - l.deploy) * (1 - Math.exp(-2.6 * delta))
+    const deploy = deploymentAt(track.walks[st.walkIndex], t)
 
     // The force keeps its size on screen: `scale` world units to a model unit.
     const camera = state.camera as PerspectiveCamera
@@ -347,7 +344,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     const bars = barsAt(unit.id, t)
     for (let i = 0; i < layout.length; i++) {
       const piece = layout[i]
-      const blend = blendOf(l.deploy, piece.delay)
+      const blend = blendOf(deploy, piece.delay)
       const here = piece.kind === 'gun' ? 1 : presenceOf(ranks[i], bars) // a bar of a beaten force shrinks away
       mixSlot(piece, blend, slot)
       const reach = slotReach(piece.kind, slot)
@@ -400,9 +397,9 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     // Once a half of the battery has parted from the rest, its chevron, flag and chip move to the middle of its own front (of the column's
     // axis while it marches).
     const spread = squad ? smooth(apart, apart + PART_MINUTES, t) : 0
-    const across = mine.mid * spread * blendOf(l.deploy, 0.2)
+    const across = mine.mid * spread * blendOf(deploy, 0.2)
     // The chevron at the head: ahead of the front when deployed, of the column when marching.
-    const lead = heads.column + (heads.front - heads.column) * blendOf(l.deploy, 0.2)
+    const lead = heads.column + (heads.front - heads.column) * blendOf(deploy, 0.2)
     if (head.current) {
       const rank = fitRank(ground, x + (cos * lead - sin * across) * scale, z + (sin * lead + cos * across) * scale, cos, sin, (CHEVRON.len / 2 + EDGE) * scale, (CHEVRON.half + EDGE) * scale, l.pose)
       head.current.position.set(lead, (rank.y - y) / scale + stepBob(time, 99, l.walk), across)

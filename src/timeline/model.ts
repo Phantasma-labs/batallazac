@@ -17,7 +17,7 @@ export type PathStop = string | Vec3
  * A march may start before its event's tick, when the tick is the moment the march arrives (Villa takes the city centre at 17:00
  * after setting off at 16:40).
  */
-export type March = { unit: string; path: PathStop[]; endTime: number; startTime?: number }
+export type March = { unit: string; path: PathStop[]; endTime: number; startTime?: number; pace?: 'lead' | 'follow' }
 /**
  * A unit fires on a place from `startTime` (the event's `time` when absent) to `endTime`. The soldiers or guns flash at their
  * muzzles; an attacking unit of Ángeles or Villa also draws a glowing arrow to the place, with fire and smoke where it lands (the
@@ -55,7 +55,7 @@ export type TimelineEvent = {
 export type Unit = { id: string; track: Track; start: PathStop; label: Bilingual }
 
 /** The same march with its stops resolved to points (ground height included), ready to be walked. */
-export type ResolvedMarch = { unit: string; start: number; end: number; path: Vec3[] }
+export type ResolvedMarch = { unit: string; start: number; end: number; pace?: March['pace']; path: Vec3[] }
 
 /** First and last minute of the clock: the day starts at midnight, though nothing happens before 10:00 (see `SQUEEZES`). */
 export const DAY_START = 0
@@ -99,10 +99,13 @@ export function pointAlong(path: readonly Vec3[], fraction: number): Vec3 {
   return { ...path[path.length - 1] }
 }
 
-/** How far through a march the clock is, 0..1 (constant speed). */
-export function marchProgress(m: Pick<ResolvedMarch, 'start' | 'end'>, t: number): number {
+/** How far through a march the clock is, 0..1. Crossing columns vary speed together with their trails and arrows. */
+export function marchProgress(m: Pick<ResolvedMarch, 'start' | 'end' | 'pace'>, t: number): number {
   if (m.end <= m.start) return t >= m.end ? 1 : 0
-  return clamp((t - m.start) / (m.end - m.start), 0, 1)
+  const p = clamp((t - m.start) / (m.end - m.start), 0, 1)
+  // An 18% head start at midpoint, with positive speed and unchanged endpoints.
+  const offset = 0.72 * p * (1 - p)
+  return m.pace === 'lead' ? p + offset : m.pace === 'follow' ? p - offset : p
 }
 
 /**
@@ -121,7 +124,7 @@ export function unitPosition(start: Vec3, marches: readonly ResolvedMarch[], uni
 }
 
 /** The marches that are under way at `t` (for drawing their trails), with their progress. */
-export function activeMarches<T extends Pick<ResolvedMarch, 'start' | 'end'>>(marches: readonly T[], t: number): { march: T; progress: number }[] {
+export function activeMarches<T extends Pick<ResolvedMarch, 'start' | 'end' | 'pace'>>(marches: readonly T[], t: number): { march: T; progress: number }[] {
   return marches.filter((m) => t >= m.start).map((m) => ({ march: m, progress: marchProgress(m, t) }))
 }
 

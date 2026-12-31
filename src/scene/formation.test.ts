@@ -1,7 +1,7 @@
 import { Euler, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { unitPosition } from '../timeline/model'
-import { BAR, CHEVRON, EDGE, FORM, GUN, LINE_GAP, PITCH, SEG_PITCH, attackingAt, blendOf, chevronXs, columnSnake, dampAngle, extentOf, facingAt, fitRank, flicker, frontMid, frontRipple, hash01, layoutOf, makeUnitTrack, makeWalk, mixSlot, newUnitState, reachOf, sampleWalk, slotReach, standoffAt, standoffScale, stepBob, unitStateAt, yawOf, type Aim, type Piece, type Slot } from './formation'
+import { BAR, CHEVRON, EDGE, FORM, GUN, LINE_GAP, PITCH, SEG_PITCH, attackingAt, blendOf, chevronXs, columnSnake, dampAngle, deploymentAt, extentOf, facingAt, fitRank, flicker, frontMid, frontRipple, hash01, layoutOf, makeUnitTrack, makeWalk, mixSlot, newUnitState, reachOf, sampleWalk, slotReach, standoffAt, standoffScale, stepBob, unitStateAt, yawOf, type Aim, type Piece, type Slot } from './formation'
 
 const p = (x: number, z: number, y = 0) => ({ x, y, z })
 const east = [p(0, 0), p(50, 0), p(100, 0)]
@@ -144,6 +144,20 @@ describe('resting on the ground', () => {
 })
 
 describe('layout', () => {
+  it('keeps crossing columns separated at midpoint and deploys both on time, even when seeking', () => {
+    const start = { x: 0, y: 0, z: 0 }
+    const path = [start, { ...start, x: 100 }]
+    for (const pace of ['lead', 'follow'] as const) {
+      const track = makeUnitTrack(start, [{ start: 1000, end: 1020, path, pace }])
+      const walk = track.walks[0]
+      expect(unitStateAt(track, 1010, newUnitState()).x).toBeCloseTo(pace === 'lead' ? 68 : 32)
+      expect(unitStateAt(track, 1020, newUnitState()).x).toBe(100)
+      expect([1000, 1007, 1013, 1020].map(t => deploymentAt(walk, t))).toEqual([1, 0, 0, 1])
+      const p = layoutOf('villa')
+      const d = deploymentAt(walk, 1016)
+      expect(blendOf(d, p[3].delay)).toBeGreaterThan(blendOf(d, p[0].delay))
+    }
+  })
   it('deploys infantry as three staggered lines across the front, sixteen bars', () => {
     const p = layoutOf('villa')
     expect(p).toHaveLength(16)
