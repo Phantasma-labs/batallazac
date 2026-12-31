@@ -52,6 +52,9 @@ export function Glows() {
       const source = scene.getObjectByName(spec.like) as Mesh
       const material = source.material as MeshStandardMaterial
       tameGlow(material as Material)
+      // Each terrain-following disc is one thin sheet. Keep both sides visible
+      // without submitting separate back- and front-face draws for every unit.
+      material.forceSinglePass = true
       const grid = discGrid(spec.radius, RINGS, SEGMENTS)
       const geometry = new BufferGeometry()
       geometry.setAttribute('position', new BufferAttribute(grid.positions, 3))
