@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { DepthOfField, EffectComposer, Vignette } from '@react-three/postprocessing'
 import type { DepthOfFieldEffect, VignetteEffect } from 'postprocessing'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { UnsignedByteType } from 'three'
 import { shot } from '../camera/shot'
 import { usePlayback } from '../video/playback'
+import { optimizeBokeh } from './bokeh'
 import { VIGNETTE, macroAmount, macroLook } from './macro'
 
 /**
@@ -16,6 +17,10 @@ export function PostFx() {
   const covered = usePlayback() !== null
   const [blurred, setBlurred] = useState(false)
   const dof = useRef<DepthOfFieldEffect>(null)
+  const attachDof = useCallback((effect: DepthOfFieldEffect | null) => {
+    if (effect) optimizeBokeh(effect)
+    dof.current = effect
+  }, [])
   const vignette = useRef<VignetteEffect>(null)
 
   // A disabled composer hands drawing back to Fiber. Keep ownership with a positive
@@ -38,7 +43,7 @@ export function PostFx() {
   // buffer clips the glows' emissive light per pixel, as the plain canvas did; a half-float one lets it bloom wider.
   return (
     <EffectComposer enabled={!covered} multisampling={4} frameBufferType={UnsignedByteType}>
-      {blurred && <DepthOfField ref={dof} resolutionScale={0.5} />}
+      {blurred && <DepthOfField ref={attachDof} resolutionScale={0.5} />}
       <Vignette ref={vignette} offset={VIGNETTE.offset} darkness={VIGNETTE.wide} />
     </EffectComposer>
   )
