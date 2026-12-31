@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest'
 import { labelLayout, screenLabels } from './unitLabel'
 
+it('reserves the English narration area only when captions are visible', () => {
+  expect(screenLabels(10, 1280, 720, true).blocked(936, 110, 65)).toBe(true)
+  expect(screenLabels(11, 1280, 720, false).blocked(936, 110, 65)).toBe(false)
+})
+
 it('keeps labels off neighbouring formations when two columns meet', () => {
   const labels = labelLayout(1280, 720)
   labels.formation('villa', 418, 476)

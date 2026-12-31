@@ -19,6 +19,7 @@ import {
   type PerspectiveCamera,
 } from 'three'
 import { clock } from '../timeline/clock'
+import { narration } from '../audio/narration'
 import { EVENTS } from '../timeline/events'
 import { fx } from '../timeline/fxTime'
 import { barsAt, lossRanks, presenceOf } from '../timeline/strength'
@@ -439,7 +440,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       }
       const wpp = worldPerPixel(camera, st, height)
       const { width } = state.size
-      const labels = screenLabels(state.clock.elapsedTime, width, height)
+      const labels = screenLabels(state.clock.elapsedTime, width, height, !!narration.lineSnapshot()?.subtitle)
       projected.set(x, y, z).project(camera)
       labels.formation(unit.id, (1 + projected.x) * width / 2, (1 - projected.y) * height / 2)
       const blast = activeBlasts(EVENTS, t)[0]

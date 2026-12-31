@@ -32,12 +32,13 @@ export function keepOutRects(labels: readonly LabelSpec[], places: ReadonlyMap<s
 const chip: Rect = { x0: 0, x1: 0, z0: 0, z1: 0 }
 
 /** Reserve the controls and already placed chips in canvas pixels, once per frame. */
-export function labelLayout(width: number, height: number, forces = new Map<string, Rect>()) {
+export function labelLayout(width: number, height: number, forces = new Map<string, Rect>(), subtitle = false) {
   const scale = Math.max(1, Math.min(2, 1 + (height - 768) * 0.0008, 1 + (width - 1344) * 0.00045))
   const used: Rect[] = []
   return {
     blocked(x: number, y: number, half: number, owner?: string) {
       if (x - half < 5 || x + half > width - 5 || y < 52 * scale + 13 || y > height - 16) return true
+      if (subtitle && y < 154 * scale + 13 && Math.abs(x - width / 2) < Math.min(width * 0.3, 380 * scale) + half) return true
       if (y > height - 113 * scale - 13 && (x - half < 280 * scale || Math.abs(x - width / 2) < 165 * scale + half)) return true
       for (const [id, r] of forces) {
         if (id !== owner && x + half > r.x0 && x - half < r.x1 && y > r.z0 && y < r.z1) return true
@@ -58,10 +59,10 @@ let frame = -1
 // Keep each unit's last projection until its own frame callback updates it.
 const formations = new Map<string, Rect>()
 let layout: ReturnType<typeof labelLayout>
-export function screenLabels(time: number, width: number, height: number) {
+export function screenLabels(time: number, width: number, height: number, subtitle = false) {
   if (frame !== time) {
     frame = time
-    layout = labelLayout(width, height, formations)
+    layout = labelLayout(width, height, formations, subtitle)
   }
   return layout
 }
