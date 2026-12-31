@@ -1,4 +1,5 @@
-import { MathUtils, Mesh, type Object3D } from 'three'
+import { MathUtils, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import { parchment } from './parchment'
 
 // The baked map's city sits at roughly 11 units. Preserve the valley and
 // ease into stronger relief on the ridges without changing plan coordinates.
@@ -24,6 +25,7 @@ export function reliefFloor(source: Object3D): Object3D {
     geometry.computeBoundingBox()
     geometry.computeBoundingSphere()
     mesh.geometry = geometry
+    if (mesh.material instanceof MeshStandardMaterial && mesh.material.map) mesh.material = parchment(mesh.material)
   })
   floors.set(source, floor)
   return floor
