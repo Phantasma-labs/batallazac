@@ -6,6 +6,7 @@ import { MapCamera } from '../camera/MapCamera'
 import { VFOV_DEG, type Bounds } from '../camera/math'
 import { cameraModeFromSearch } from '../camera/mode'
 import { Director } from '../timeline/Director'
+import { CityRelief } from './CityRelief'
 import { Glows } from './Glows'
 import { Lighting } from './Lighting'
 import { Marching } from './March'
@@ -35,6 +36,7 @@ export function MapScene() {
         {PIECES.filter((p) => !MOVING.has(p.id)).map((p) => (
           <Piece key={p.id} url={p.url} castShadow={p.shadow !== false} />
         ))}
+        {bounds && <CityRelief />}
         <Glows />
         {bounds && <Pins />}
         {bounds && <Marching />}
