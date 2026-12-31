@@ -17,10 +17,10 @@ const TRACER_FRAGMENT = /* glsl */ `
     // Round off the head: the quad's end is a hard cut.
     float nose = vAlong > 0.8 ? sqrt(max(1.0 - pow((vAlong - 0.8) / 0.2, 2.0), 0.0)) : 1.0;
     float smoke = smoothstep(0.0, 0.7, vAlong) * (1.0 - smoothstep(0.7, 1.0, across)) * nose * 0.85;
-    float core = pow(vAlong, 1.3) * (1.0 - smoothstep(0.5, 0.75, across)) * nose;
+    float core = sqrt(vAlong) * (1.0 - smoothstep(0.18, 0.72, across)) * nose;
     float heat = smoothstep(0.7, 1.0, vAlong) * (1.0 - smoothstep(0.0, 0.5, across));
     vec3 smokeCol = out3(vec3(0.07, 0.04, 0.025));
-    vec3 coreCol = out3(mix(uColor, vec3(1.0, 0.5, 0.12), 0.5));
+    vec3 coreCol = out3(mix(uColor, vec3(1.0, 0.48, 0.06), 0.8));
     vec3 hotCol = out3(vec3(1.0, 0.96, 0.8));
     vec3 col = mix(coreCol, hotCol, heat);
     float a = core + smoke * (1.0 - core);

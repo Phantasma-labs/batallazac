@@ -61,6 +61,7 @@ import {
 } from './formation'
 import { chevronGeometry, pieceGeometry } from './formationGeometry'
 import { GUN_MUZZLES, gunAims, muzzleKey } from './gunFire'
+import { gunKick, seedOf } from './impactEffect'
 import { LABELS } from './labels'
 import { COLORS, stopPoint } from './marchShared'
 import { screenScale, worldPerPixel } from './screenScale'
@@ -196,6 +197,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     return first ? makeWalk(first).length : 0
   }, [battery, unit, marches])
   const layout = useMemo(() => layoutOf(unit.track, squad), [unit, squad])
+  const gunCount = useMemo(() => layout.filter((piece) => piece.kind === 'gun').length, [layout])
   /** The order the bars of a beaten infantry force go in (see `LOSSES`): the back line and the wings first. Guns are never lost. */
   const ranks = useMemo(() => lossRanks(layout), [layout])
   const whole = useMemo(() => extentOf(unit.track), [unit])
@@ -339,6 +341,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     const slot = l.slot
     // The barrels of the firing unit's guns: where the shells leave from.
     const firing = own.filter((a) => t >= a.from && t <= a.to)
+    let gunIndex = 0
     for (const k of muzzleKeys) if (GUN_MUZZLES[k]) GUN_MUZZLES[k].length = 0
     const bars = barsAt(unit.id, t)
     for (let i = 0; i < layout.length; i++) {
@@ -347,9 +350,14 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       const here = piece.kind === 'gun' ? 1 : presenceOf(ranks[i], bars) // a bar of a beaten force shrinks away
       mixSlot(piece, blend, slot)
       const reach = slotReach(piece.kind, slot)
-      const flash = flicker(time, i) * l.fire * blend * here
+      let kick = 0
+      if (piece.kind === 'gun') {
+        for (const a of firing) kick = Math.max(kick, gunKick(gunIndex, gunCount, time, seedOf(muzzleKey(unit.id, a.target))))
+        gunIndex++
+      }
+      const flash = (piece.kind === 'gun' ? kick * kick : flicker(time, i)) * l.fire * blend * here
       // Along the force (+X forward) and across it: a front ripples as it walks, a column snakes; a gun that fires kicks back.
-      const px = slot.x + frontRipple(time, slot.z, l.walk) * blend - (piece.kind === 'gun' ? flash * 1.8 : 0)
+      const px = slot.x + frontRipple(time, slot.z, l.walk) * blend - kick * 3.2 * blend
       const pz = slot.z + columnSnake(time, slot.x, l.walk) * (1 - blend)
       const wx = x + (cos * px - sin * pz) * scale
       const wz = z + (sin * px + cos * pz) * scale

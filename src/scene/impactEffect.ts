@@ -92,6 +92,16 @@ export const flashLevel = (since: number) => (since < 0 ? 0 : Math.exp(-since / 
 /** Brightness of the muzzle flash `phase` seconds after a launch. */
 export const muzzleLevel = (phase: number) => (phase < 0 ? 0 : Math.exp(-phase / 0.07))
 
+/** Drive the kick of the barrel that launches this shell. The carriage recovers more slowly than the flash. */
+export function gunKick(index: number, count: number, time: number, seed: number): number {
+  let kick = 0
+  for (let k = index; count > 0 && k < SHELL.shells; k += count) {
+    const { phase } = shellAt(SHELL, k, time, seed)
+    kick = Math.max(kick, Math.exp(-phase / 0.18))
+  }
+  return kick
+}
+
 /**
  * Brightness (0..1) of one soldier's muzzle flash `time` seconds in: each rifle fires once in every `period` seconds, at a moment of its
  * own in each round (so a group sparkles, not pulses), and the flash is gone in a fifth of a second. `seed` keeps two groups out of step.

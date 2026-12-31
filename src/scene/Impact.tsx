@@ -39,14 +39,16 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
     const core = soft(glowTexture(), 6)
     const flashes = Array.from({ length: kind.shells }, () => soft(flashTexture(), 7))
     const muzzle = soft(flashTexture(), 7)
+    const exhaust = Array.from({ length: kind.tracers ? kind.shells : 0 }, (_, i) => soft(smokeTexture(i), 5))
+    for (const puff of exhaust) root.add(puff.sprite)
     root.add(ground, ...smoke.map((s) => s.sprite), core.sprite, ...flashes.map((s) => s.sprite), muzzle.sprite)
-    return { root, ground, material, geometry, smoke, core, flashes, muzzle }
+    return { root, ground, material, geometry, smoke, core, flashes, muzzle, exhaust }
   }, [kind, fire, heights])
   useEffect(
     () => () => {
       parts.geometry.dispose()
       parts.material.dispose()
-      for (const s of [...parts.smoke, parts.core, ...parts.flashes, parts.muzzle]) s.sprite.material.dispose()
+      for (const s of [...parts.smoke, parts.core, ...parts.flashes, parts.muzzle, ...parts.exhaust]) s.sprite.material.dispose()
     },
     [parts],
   )
@@ -78,10 +80,10 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
 
     // Fire core: a bright, flickering heart under the plume.
     core.sprite.visible = !blast || blast.spread > 0.3
-    core.sprite.position.set(baseX + 0.05 * U, to.y + 0.34 * U * P, baseZ + 0.1 * U)
-    core.sprite.scale.setScalar((blast ? 0.94 : 1.6) * U * P * fl)
-    core.push.value = 8
-    ;(core.sprite.material as SpriteMaterial).opacity = show * (blast ? 0.45 * rise : 0.82 + 0.18 * fl)
+    core.sprite.position.set(baseX + 0.05 * U, to.y + 0.43 * U * P, baseZ + 0.1 * U)
+    core.sprite.scale.setScalar((blast ? 0.94 : 0.88) * U * P * fl)
+    core.push.value = 3
+    ;(core.sprite.material as SpriteMaterial).opacity = show * (blast ? 0.45 * rise : 0.4 + 0.22 * fl)
 
     let muzzleBright = 0
     let muzzleShell = 0
@@ -91,7 +93,8 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
       const f = flashes[k]
       f.sprite.visible = level > 0.02
       if (f.sprite.visible) {
-        f.sprite.position.set(to.x + sh.scatter.x * U * P, to.y + U * 0.45 * P, to.z + sh.scatter.z * U * P - 0.1 * U)
+        const scatter = kind.tracers ? U : U * P
+        f.sprite.position.set(to.x + sh.scatter.x * scatter, to.y + U * 0.38 * P, to.z + sh.scatter.z * scatter)
         f.sprite.scale.setScalar(U * kind.flash * 2.5 * P * (1.35 - 0.35 * level))
         f.push.value = 10
         const m = f.sprite.material as SpriteMaterial
@@ -99,9 +102,23 @@ export function Impact({ live, kind, fire, seed }: { live: MutableRefObject<Live
         m.rotation = hash01(sh.cycle * 3.3 + k) * Math.PI * 2
       }
       const ring = blast && k === 0 ? { spread: blast.spread, alpha: blast.ring } : kind.tracers ? ringLook(sh.since) : { spread: 0, alpha: 0 }
-      rings[k].set(ring.spread, ring.alpha, blast ? 0 : sh.scatter.x * P, blast ? 0 : sh.scatter.z * P)
+      const offset = blast ? 0 : kind.tracers ? 1 / P : 1
+      rings[k].set(ring.spread, ring.alpha, sh.scatter.x * offset, sh.scatter.z * offset)
       levels[k] = blast ? 0 : level
       if (kind.tracers) {
+        const puff = parts.exhaust[k].sprite
+        const guns = live.current.muzzles
+        const origin = guns?.length ? guns[k % guns.length] : from
+        const t = sh.phase / 0.86
+        puff.visible = t < 1
+        if (puff.visible) {
+          const direction = Math.atan2(to.z - origin.z, to.x - origin.x)
+          const reach = U * (0.16 + 0.8 * Math.sqrt(t))
+          puff.position.set(origin.x + Math.cos(direction) * reach, origin.y + U * t * 0.65, origin.z + Math.sin(direction) * reach)
+          puff.scale.setScalar(U * (0.3 + 0.9 * t))
+          puff.material.opacity = 0.75 * (1 - t) * show
+          puff.material.rotation = seed + k + t
+        }
         const ml = muzzleLevel(sh.phase)
         if (ml > muzzleBright) {
           muzzleBright = ml
