@@ -440,12 +440,14 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       const wpp = worldPerPixel(camera, st, height)
       const { width } = state.size
       const labels = screenLabels(state.clock.elapsedTime, width, height)
+      projected.set(x, y, z).project(camera)
+      labels.formation(unit.id, (1 + projected.x) * width / 2, (1 - projected.y) * height / 2)
       const blast = activeBlasts(EVENTS, t)[0]
       const center = blast && board.places.get(blast.blast.at)
       const blocked = (x: number, z: number) => {
         if (center && Math.abs(center.x - x) < (chipHalf + 70) * wpp && Math.abs(center.z - z) < 95 * wpp) return true
         projected.set(x, ground(x, z), z).project(camera)
-        return labels.blocked((1 + projected.x) * width / 2, (1 - projected.y) * height / 2, chipHalf)
+        return labels.blocked((1 + projected.x) * width / 2, (1 - projected.y) * height / 2, chipHalf, unit.id)
       }
       const spot = pickLabelSpot(box, chipHalf * wpp, 11 * wpp, keepOut, l.spot, 7 * wpp, blocked)
       const glide = Number.isNaN(l.labelX) ? 1 : 1 - Math.exp(-9 * delta)

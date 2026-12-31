@@ -32,14 +32,21 @@ export function keepOutRects(labels: readonly LabelSpec[], places: ReadonlyMap<s
 const chip: Rect = { x0: 0, x1: 0, z0: 0, z1: 0 }
 
 /** Reserve the controls and already placed chips in canvas pixels, once per frame. */
-export function labelLayout(width: number, height: number) {
+export function labelLayout(width: number, height: number, forces = new Map<string, Rect>()) {
   const scale = Math.max(1, Math.min(2, 1 + (height - 768) * 0.0008, 1 + (width - 1344) * 0.00045))
   const used: Rect[] = []
   return {
-    blocked(x: number, y: number, half: number) {
+    blocked(x: number, y: number, half: number, owner?: string) {
       if (x - half < 5 || x + half > width - 5 || y < 52 * scale + 13 || y > height - 16) return true
       if (y > height - 113 * scale - 13 && (x - half < 280 * scale || Math.abs(x - width / 2) < 165 * scale + half)) return true
+      for (const [id, r] of forces) {
+        if (id !== owner && x + half > r.x0 && x - half < r.x1 && y > r.z0 && y < r.z1) return true
+      }
       return used.some((r) => x + half > r.x0 && x - half < r.x1 && y > r.z0 && y < r.z1)
+    },
+    formation(id: string, x: number, y: number) {
+      const radius = height * 0.065
+      forces.set(id, { x0: x - radius, x1: x + radius, z0: y - radius, z1: y + radius })
     },
     reserve(x: number, y: number, half: number) {
       used.push({ x0: x - half - 5, x1: x + half + 5, z0: y - 26, z1: y + 26 })
@@ -48,11 +55,13 @@ export function labelLayout(width: number, height: number) {
 }
 
 let frame = -1
+// Keep each unit's last projection until its own frame callback updates it.
+const formations = new Map<string, Rect>()
 let layout: ReturnType<typeof labelLayout>
 export function screenLabels(time: number, width: number, height: number) {
   if (frame !== time) {
     frame = time
-    layout = labelLayout(width, height)
+    layout = labelLayout(width, height, formations)
   }
   return layout
 }
