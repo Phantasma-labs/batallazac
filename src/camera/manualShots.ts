@@ -11,10 +11,10 @@ export type ShotDof = { focusDistance: number; blur: number; range: number }
 export type ManualShot = { position: Vec3; yawDeg: number; pitchDeg: number; rollDeg: number; fovDeg: number; dof: ShotDof }
 
 /** The points of the day that get a hand-placed camera. Before the first placed one the camera is on the wide shot. */
-export const SHOT_KEYS = ['10:00', '11:00', '11:30', '12:00', '13:00', '16:00', '17:00', '18:00', '19:00'] as const
+export const SHOT_KEYS = ['10:00', '11:00', '11:30', '12:00', '13:00', '16:00', '16:40', '16:49', '16:57', '17:00', '17:05', '18:00', '19:00'] as const
 export type ShotKey = (typeof SHOT_KEYS)[number]
 /** Minutes after midnight (clock minutes, as `clock.time`). */
-export const SHOT_MINUTES: Record<ShotKey, number> = { '10:00': 600, '11:00': 660, '11:30': 690, '12:00': 720, '13:00': 780, '16:00': 960, '17:00': 1020, '18:00': 1080, '19:00': 1140 }
+export const SHOT_MINUTES: Record<ShotKey, number> = { '10:00': 600, '11:00': 660, '11:30': 690, '12:00': 720, '13:00': 780, '16:00': 960, '16:40': 1000, '16:49': 1009, '16:57': 1017, '17:00': 1020, '17:05': 1025, '18:00': 1080, '19:00': 1140 }
 
 export type Shots = Partial<Record<ShotKey, ManualShot>>
 
@@ -26,6 +26,8 @@ export type Shots = Partial<Record<ShotKey, ManualShot>>
  */
 // 2026-10-13: Cerro de Loreto at 11:00 (the author's wide shot), La Sierpe by 11:30 and held to 12:00, then a glide 240 units south to Cerro del Grillo (Natera's army in view) from 12:00 to 13:00, held to 16:00.
 // An earlier, wider shot for 12:30 to 16:00: { position: { x: -491, y: 1529, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 10.9, dof: { focusDistance: 1742.75, blur: 1, range: 167 } }.
+const cityImpact = (): ManualShot => ({ position: { x: -84, y: 1563, z: 919 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 12.97, dof: { focusDistance: 1781.52, blur: 1, range: 167 } })
+
 export const MANUAL_SHOTS: Shots = {
   '10:00': { position: { x: 329, y: 2199, z: 946.02 }, yawDeg: 0, pitchDeg: 61.3, rollDeg: 0, fovDeg: 6.72, dof: { focusDistance: 2506.25, blur: 7.2, range: 157 } },
   '11:00': { position: { x: 0, y: 1908, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 11.98, dof: { focusDistance: 2174.91, blur: 1.9, range: 206 } },
@@ -33,7 +35,12 @@ export const MANUAL_SHOTS: Shots = {
   '12:00': { position: { x: -471, y: 1875, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
   '13:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
   '16:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
-  '17:00': { position: { x: -27, y: 1563, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 12.97, dof: { focusDistance: 1781.52, blur: 1, range: 167 } },
+  // Open up the whole route at departure, then settle on the cathedral before impact.
+  '16:40': { position: { x: -340, y: 1800, z: 1090 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 13.2, dof: { focusDistance: 2040, blur: 1, range: 235 } },
+  '16:49': { position: { x: -221, y: 1700, z: 1015 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 14.2, dof: { focusDistance: 1935, blur: 1, range: 210 } },
+  '16:57': cityImpact(),
+  '17:00': cityImpact(),
+  '17:05': cityImpact(),
   '18:00': { position: { x: 66, y: 1662, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 16.47, dof: { focusDistance: 1894.4, blur: 1, range: 245 } },
   '19:00': { position: { x: 323, y: 1722, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 11.5, dof: { focusDistance: 1962.82, blur: 1, range: 216 } },
 }

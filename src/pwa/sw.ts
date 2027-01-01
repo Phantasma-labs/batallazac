@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { filmChanged, partialResponse, routeOf } from './swLogic'
+import { filmChanged, isFilmResponse, partialResponse, routeOf } from './swLogic'
 
 /**
  * The service worker: the app works offline after one visit, and a film once it has been played.
@@ -77,7 +77,7 @@ const checked = new Set<string>()
 async function film(event: FetchEvent): Promise<Response> {
   const { request } = event
   const stored = await (await caches.open(FILMS)).match(request.url, { ignoreVary: true })
-  if (!stored) {
+  if (!stored || !isFilmResponse(stored)) {
     event.waitUntil(cacheFilm(request.url))
     return fetch(request)
   }
@@ -85,13 +85,13 @@ async function film(event: FetchEvent): Promise<Response> {
   return partialResponse(await stored.blob(), request.headers.get('range'), stored.headers.get('content-type') ?? undefined)
 }
 
-/** Stores the whole film (one download at a time per film). A failure, offline or out of room, leaves no entry and is not an error. */
+/** Cache.put replaces the old entry only after the full body has been stored successfully. */
 async function cacheFilm(url: string): Promise<void> {
   if (downloading.has(url)) return
   downloading.add(url)
   try {
     const response = await fetch(url, { cache: 'reload' })
-    if (response.status === 200) await (await caches.open(FILMS)).put(url, response)
+    if (isFilmResponse(response) && response.body) await (await caches.open(FILMS)).put(url, response)
   } catch {
     // The film simply streams, as it did before.
   } finally {
@@ -99,14 +99,13 @@ async function cacheFilm(url: string): Promise<void> {
   }
 }
 
-/** Once per run of the worker, when online: a film replaced on the server under the same name is dropped and fetched again. */
+/** Once per run of the worker, refresh a changed film while continuing to serve the old one. */
 async function revalidate(url: string, storedEtag: string | null): Promise<void> {
   if (checked.has(url)) return
   checked.add(url)
   try {
     const head = await fetch(url, { method: 'HEAD', cache: 'no-store' })
-    if (head.ok && filmChanged(storedEtag, head.headers.get('etag'))) {
-      await (await caches.open(FILMS)).delete(url)
+    if (isFilmResponse(head) && filmChanged(storedEtag, head.headers.get('etag'))) {
       await cacheFilm(url)
     }
   } catch {

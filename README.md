@@ -1,53 +1,26 @@
 # La Toma de Zacatecas
 
-An interactive 3D map of the **1914 Battle of Zacatecas**, built with React and three.js. The map is a
-Blender-made diorama (terrain from real elevation data, hand-modelled landmarks, soldiers and artillery)
-that you can orbit, pan and zoom in the browser.
+An interactive 3D map of the **1914 Battle of Zacatecas**, built with React and three.js. The Blender terrain
+uses real elevation data. Animated formations, a bilingual timeline and three general profiles tell the story of the battle.
+Five Spanish films have English subtitles. The map narration is in Spanish.
 
-It started as the map layer for a short documentary and is being built as a reusable engine for
-map-based historical pieces: content is data-driven, runs in a plain browser, needs no backend, and is
-meant to work on a tablet or a museum kiosk PC.
+## Run locally
 
-## Status
-
-The scene, the battle timeline with pins, five films with subtitles, narration and the Spanish/English page are built and deployed. The
-install-and-offline support (PWA) is built and checked locally; see "Install and offline" below.
-See [`HANDOVER.md`](HANDOVER.md) for the current state and what is next; the early design is in
-[the design spec](docs/superpowers/specs/2026-09-30-interactive-map-design.md).
-
-## The 3D assets are not in this repository
-
-The models and textures are exported from Blender and are not committed (they are large binaries, and
-some are AI-generated or derived from archival material, so they are not covered by this repo's MIT
-license). The app expects them in `public/` and **will show an error screen naming the missing file until
-you provide them.**
-
-To run it you need an export folder laid out like this:
-
-```
-<exports>/
-  meshes/
-    floor_baked.glb        terrain + wooden frame, textures embedded (Draco-compressed GLB)
-    glows.glb              the red/blue faction decals (alpha-blended, emissive, draped on the terrain)
-    compass.glb            vintage compass rose plane on the terrain, upper-right corner
-```
-
-The models are listed in [`src/scene/assets.json`](src/scene/assets.json). Edit that file to use your own
-set; the only hard requirements are a floor mesh (with its textures embedded in the GLB) and any number of piece GLBs
-whose node transforms already hold their world positions (1 unit = 10 real metres, glTF Y-up).
-
-## Run
+Use Node.js 24 or 26 and npm. From a clean checkout, run
 
 ```bash
-npm install
-EXPORTS_DIR=/path/to/exports npm run sync-assets   # copies the models + the Draco decoder into public/
-npm run dev                                         # http://localhost:5173
+npm ci
+npm run dev
 ```
 
-`EXPORTS_DIR` defaults to `../Blender/Exports`, the layout of the original production workspace.
+Open http://localhost:5173 in landscape. Press Play to start, choose a time on the timeline to jump,
+or select a general to pause and read their profile. The default camera holds the whole board in view.
+For development, use `?cam=free` for pan, orbit and zoom or `?zoom=on` for directed shots.
 
-**Controls:** left-drag pan · right-drag orbit · scroll zoom · WASD / arrow keys pan. The camera stays on
-the board, above the terrain, and within a zoom range that always lets you see the whole map.
+The three GLBs in `public/models/`, Draco decoder, map audio, posters and captions are included.
+The five films and three portrait MP4s are hosted separately. Without them the map still runs and
+unavailable films close automatically. See [HANDOVER.md](HANDOVER.md) for local media setup,
+deployment history and the remaining physical iPad checks.
 
 ## The units: formations of bars
 
@@ -76,7 +49,7 @@ reused); for a narration line, `en: { src, seconds }` (the day is paced by the l
 
 ## Updating models from Blender
 
-After re-exporting (floor, pieces, or both) run `npm run sync-assets` again and reload. It checks the
+Only when replacing the included models, set `EXPORTS_DIR` to the export folder containing `meshes/` (default `../Blender/Exports`). After re-exporting run `npm run sync-assets` again and reload. It checks the
 export folder against `src/scene/assets.json` and reports, by name, a model that is missing, renamed,
 unused, empty or still being written. If it refuses to sync, your previous working copy is left untouched.
 
@@ -89,13 +62,12 @@ in the production workspace, not in this repo).
 ## Deploy (kiosk or any static host)
 
 ```bash
-npm run sync-assets   # after every Blender re-export
 npm run build         # public/ is copied into dist/ at build time, so rebuild after each sync
 ```
 
 Serve `dist/` with any static web server (`npm run preview` for a quick local check). There is no
 backend, but browsers do not allow opening `dist/index.html` straight from disk (`file://`): the page
-shows a hint instead of the map. The Draco decoder is bundled, so the app works fully offline.
+shows a hint instead of the map. Use HTTPS or localhost for offline support. Each film or portrait must finish caching online before offline use.
 
 ### The films live in R2, not in git
 
@@ -124,8 +96,7 @@ registered in production builds only, so the dev server never has a stale worker
 - **Films** are cached after their first play, in `films-v1` (never dropped by a deploy). The first request goes to the network so the
   film starts at once; the worker also fetches the whole file **without `Range`** (the Cache API cannot store a 206) and stores it. From
   then on the stored body answers every request, ranges included (206 with `Content-Range`, 416 past the end), which keeps seeking and
-  Safari working offline. When online, once per run of the worker, a `HEAD` compares the ETag with the stored one and a film replaced
-  under the same name is fetched again. To drop every stored film, change `FILMS` in `sw.ts`.
+  Safari working offline. When online, once per run of the worker, a `HEAD` compares the ETag with the stored one and refreshes changed films. Only complete HTTP 200 MP4 responses qualify. A failed refresh preserves the old copy. To drop every stored film, change `FILMS` in `sw.ts`.
 - `public/_headers` gives `/sw.js` and `/manifest.webmanifest` `Cache-Control: no-cache`, and the page asks for a new worker on every
   load, so updates reach a kiosk that is rarely reloaded. The Worker (`worker/index.ts`) is unchanged.
 - **After touching `sw.ts`, check it in a real browser**, against `npx wrangler dev` (the Workers runtime, with Cloudflare's redirects) as well as `npm run preview`: `vite preview` does not redirect `/index.html` and hid a bug that the live site had. (`npm run build`, run one of them, then: load once, reload, play a film, go
@@ -158,12 +129,11 @@ npm run typecheck
 npm run build
 ```
 
-The asset-manifest test checks every model the app requests exists in `public/`; it is skipped (and
-reported as skipped) until you have run `sync-assets`.
+The asset-manifest test runs against the included models. Poster and subtitle tests run without MP4s.
+When any timeline MP4 is present, the tests expect all five films.
 
 Design documents and the implementation plan are in [`docs/superpowers/`](docs/superpowers/).
 
 ## License
 
-Code: [MIT](LICENSE) © 2026 Phantasma Labs. The 3D models, textures, video and research material that go
-with this project are not included and are not covered by this license.
+Code: [MIT](LICENSE) © 2026 Phantasma Labs. The license excludes models, textures, video and research material, including assets distributed here.

@@ -1,10 +1,6 @@
-import { useGLTF } from '@react-three/drei'
-import { useMemo } from 'react'
 import { GroundLabel } from './GroundLabel'
-import { makeHeightIndex } from './heightIndex'
 import { LABELS } from './labels'
 import { PINS } from './places'
-import { DRACO_PATH, FLOOR } from './sceneAssets'
 import { useBoard } from './useBoard'
 
 /**
@@ -12,16 +8,14 @@ import { useBoard } from './useBoard'
  * terrain, only the lettering. Nothing here takes the pointer.
  */
 export function Pins() {
-  const { places } = useBoard()
-  const { scene } = useGLTF(FLOOR.model, DRACO_PATH)
-  const ground = useMemo(() => makeHeightIndex(scene), [scene])
+  const { places, groundY } = useBoard()
   return (
     <>
       {PINS.map((pin) => {
         const at = places.get(pin.id)
         const spec = LABELS.find((l) => l.id === pin.id)
         if (!at || !spec) return null
-        return <GroundLabel key={pin.id} spec={spec} at={at} ground={ground} />
+        return <GroundLabel key={pin.id} spec={spec} at={at} ground={groundY} />
       })}
     </>
   )

@@ -50,18 +50,20 @@ const FRAGMENT = /* glsl */ `
     float glow = 0.0;
     for (int i = 0; i < ${MAX_SHELLS}; i++) {
       vec4 b = uRing[i];
-      float dist = length(p - b.zw);
+      float dist = length(p - b.zw) * (0.78 + rag * 0.22);
       float r = 0.35 + 2.1 * b.x;
       float w = 0.16 + 0.15 * b.x;
-      ring = max(ring, exp(-pow((dist - r) / w, 2.0)) * b.y);
-      inner = max(inner, exp(-pow((dist - r + 0.2 + 0.1 * b.x) / (w * 0.8), 2.0)) * b.y);
+      vec2 band = vec2(dist - r, (dist - r + 0.2 + 0.1 * b.x) / 0.8) / w;
+      vec2 profile = exp(-band * band) * b.y;
+      ring = max(ring, profile.x);
+      inner = max(inner, profile.y);
       glow = max(glow, exp(-dist * dist / 0.55) * uLevel[i]);
     }
     glow = max(glow, exp(-dot(p, p) / 0.8) * 0.5 * uCore);
     float aSoot = clamp(scorch + inner * 0.45, 0.0, 1.0) * edge * uStrength;
-    float aDust = ring * 0.62 * edge * uStrength;
+    float aDust = ring * (0.28 + 0.58 * vnoise(p * 8.0)) * edge * uStrength;
     vec3 soot = out3(vec3(0.045, 0.03, 0.022));
-    vec3 dust = out3(vec3(0.82, 0.7, 0.52));
+    vec3 dust = out3(vec3(0.78, 0.53, 0.29));
     vec3 light = out3(uFire) * glow * 0.9 * edge * uStrength;
     // Soot first, dust ring over it, firelight added last (it carries no alpha).
     vec3 rgb = soot * aSoot;

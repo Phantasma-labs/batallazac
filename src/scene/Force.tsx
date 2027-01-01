@@ -1,4 +1,7 @@
 import { Html } from '@react-three/drei'
+import { contactShadows } from './contactShadow'
+import { daylight } from './daylight'
+import { useHeightMap } from './heightMap'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react'
 import {
@@ -12,14 +15,16 @@ import {
   Object3D,
   Points,
   PointsMaterial,
+  Vector3,
   type Group,
   type PerspectiveCamera,
 } from 'three'
 import { clock } from '../timeline/clock'
+import { narration } from '../audio/narration'
 import { EVENTS } from '../timeline/events'
 import { fx } from '../timeline/fxTime'
 import { barsAt, lossRanks, presenceOf } from '../timeline/strength'
-import type { ResolvedMarch, Unit } from '../timeline/model'
+import { activeBlasts, type ResolvedMarch, type Unit } from '../timeline/model'
 import '../ui/formation.css'
 import { CLOTH, clothGeometry, clothMaterial } from './flagCloth'
 import {
@@ -30,6 +35,7 @@ import {
   GUN,
   attackingAt,
   blendOf,
+  deploymentAt,
   chevronXs,
   columnSnake,
   dampAngle,
@@ -58,10 +64,11 @@ import {
 } from './formation'
 import { chevronGeometry, pieceGeometry } from './formationGeometry'
 import { GUN_MUZZLES, gunAims, muzzleKey } from './gunFire'
+import { gunKick, seedOf } from './impactEffect'
 import { LABELS } from './labels'
 import { COLORS, stopPoint } from './marchShared'
 import { screenScale, worldPerPixel } from './screenScale'
-import { keepOutRects, pickLabelSpot } from './unitLabel'
+import { keepOutRects, pickLabelSpot, screenLabels } from './unitLabel'
 import type { Board } from './useBoard'
 import { useHeightField } from './useHeightField'
 import { pick } from '../i18n'
@@ -144,8 +151,6 @@ type Live = Pose & {
   walk: number
   fire: number
   wave: number
-  /** 0 in a column .. 1 deployed in a front: eased. */
-  deploy: number
   labelX: number
   labelZ: number
   box: { x0: number; x1: number; z0: number; z1: number }
@@ -167,6 +172,7 @@ type Fires = Aim & { target: string; unit: string }
 export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedMarch[]; board: Board }) {
   const color = COLORS[unit.track]
   const ground = useHeightField()
+  const heights = useHeightMap()
   const track = useMemo(() => makeUnitTrack(stopPoint(unit.start, board.places), marches.filter((m) => m.unit === unit.id)), [unit, marches, board])
   const battery = BATTERY[unit.id]
   const squad = battery?.squad
@@ -192,6 +198,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     return first ? makeWalk(first).length : 0
   }, [battery, unit, marches])
   const layout = useMemo(() => layoutOf(unit.track, squad), [unit, squad])
+  const gunCount = useMemo(() => layout.filter((piece) => piece.kind === 'gun').length, [layout])
   /** The order the bars of a beaten infantry force go in (see `LOSSES`): the back line and the wings first. Guns are never lost. */
   const ranks = useMemo(() => lossRanks(layout), [layout])
   const whole = useMemo(() => extentOf(unit.track), [unit])
@@ -240,12 +247,15 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     sparks.geometry.setAttribute('color', new BufferAttribute(new Float32Array(layout.length * 3), 3))
     sparks.frustumCulled = false
     sparks.renderOrder = FLAG_ORDER
-    return { sets, slots, sparks }
-  }, [layout, materials])
+    return { sets, slots, sparks, shadows: contactShadows(layout.length, heights) }
+  }, [layout, materials, heights])
   useEffect(
     () => () => {
       parts.sets.forEach((s) => [s.ink, s.cream, s.fill].forEach((m) => m.dispose()))
       parts.sparks.geometry.dispose()
+      parts.shadows.geometry.dispose()
+      parts.shadows.material.dispose()
+      parts.shadows.dispose()
     },
     [parts],
   )
@@ -266,6 +276,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
   const flag = useRef<Group>(null)
   const label = useRef<Group>(null)
   const chip = useRef<HTMLDivElement>(null)
+  const projected = useMemo(() => new Vector3(), [])
   const dummy = useMemo(() => {
     const o = new Object3D()
     o.rotation.order = 'ZXY'
@@ -280,7 +291,6 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     walk: 0,
     fire: 0,
     wave: 0,
-    deploy: NaN,
     labelX: NaN,
     labelZ: NaN,
     box: { x0: 0, x1: 0, z0: 0, z1: 0 },
@@ -308,8 +318,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     l.yaw = l.yaw === null ? turn : dampAngle(l.yaw, turn, delta)
     l.walk += ((st.walking && clock.playing ? 1 : 0) - l.walk) * (1 - Math.exp(-8 * delta))
     l.fire += ((attackingAt(aims, t) && !st.walking ? 1 : 0) - l.fire) * (1 - Math.exp(-6 * delta))
-    const deployed = st.walking ? 0 : 1
-    l.deploy = Number.isNaN(l.deploy) ? deployed : l.deploy + (deployed - l.deploy) * (1 - Math.exp(-2.6 * delta))
+    const deploy = deploymentAt(track.walks[st.walkIndex], t)
 
     // The force keeps its size on screen: `scale` world units to a model unit.
     const camera = state.camera as PerspectiveCamera
@@ -331,17 +340,23 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
     const slot = l.slot
     // The barrels of the firing unit's guns: where the shells leave from.
     const firing = own.filter((a) => t >= a.from && t <= a.to)
+    let gunIndex = 0
     for (const k of muzzleKeys) if (GUN_MUZZLES[k]) GUN_MUZZLES[k].length = 0
     const bars = barsAt(unit.id, t)
     for (let i = 0; i < layout.length; i++) {
       const piece = layout[i]
-      const blend = blendOf(l.deploy, piece.delay)
+      const blend = blendOf(deploy, piece.delay)
       const here = piece.kind === 'gun' ? 1 : presenceOf(ranks[i], bars) // a bar of a beaten force shrinks away
       mixSlot(piece, blend, slot)
       const reach = slotReach(piece.kind, slot)
-      const flash = flicker(time, i) * l.fire * blend * here
+      let kick = 0
+      if (piece.kind === 'gun') {
+        for (const a of firing) kick = Math.max(kick, gunKick(gunIndex, gunCount, time, seedOf(muzzleKey(unit.id, a.target))))
+        gunIndex++
+      }
+      const flash = (piece.kind === 'gun' ? kick * kick : flicker(time, i)) * l.fire * blend * here
       // Along the force (+X forward) and across it: a front ripples as it walks, a column snakes; a gun that fires kicks back.
-      const px = slot.x + frontRipple(time, slot.z, l.walk) * blend - (piece.kind === 'gun' ? flash * 1.8 : 0)
+      const px = slot.x + frontRipple(time, slot.z, l.walk) * blend - kick * 3.2 * blend
       const pz = slot.z + columnSnake(time, slot.x, l.walk) * (1 - blend)
       const wx = x + (cos * px - sin * pz) * scale
       const wz = z + (sin * px + cos * pz) * scale
@@ -357,6 +372,7 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       parts.sets[set].ink.setMatrixAt(j, dummy.matrix)
       parts.sets[set].cream.setMatrixAt(j, dummy.matrix)
       parts.sets[set].fill.setMatrixAt(j, dummy.matrix)
+      parts.shadows.setMatrixAt(i, dummy.matrix)
       const ahead = piece.kind === 'gun' ? GUN.barrelFrom + GUN.barrelLen + 1 : reach.front + 1
       sparkAt.setXYZ(i, px + ahead, py + BAR.height + 3, pz)
       sparkLight.setXYZ(i, SPARK.r * flash * 1.4, SPARK.g * flash * 1.4, SPARK.b * flash * 1.4)
@@ -375,15 +391,19 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
       s.fill.instanceMatrix.needsUpdate = true
     })
     sparkAt.needsUpdate = true
+    // Offset the centre by half the projected height so the footprint stays attached.
+    const light = daylight(t).direction
+    parts.shadows.material.uniforms.uOffset.value.set(light.x, light.z).multiplyScalar(-BAR.height / 2)
+    parts.shadows.instanceMatrix.needsUpdate = true
     sparkLight.needsUpdate = true
     materials.spark.size = (30 * height) / 768
 
     // Once a half of the battery has parted from the rest, its chevron, flag and chip move to the middle of its own front (of the column's
     // axis while it marches).
     const spread = squad ? smooth(apart, apart + PART_MINUTES, t) : 0
-    const across = mine.mid * spread * blendOf(l.deploy, 0.2)
+    const across = mine.mid * spread * blendOf(deploy, 0.2)
     // The chevron at the head: ahead of the front when deployed, of the column when marching.
-    const lead = heads.column + (heads.front - heads.column) * blendOf(l.deploy, 0.2)
+    const lead = heads.column + (heads.front - heads.column) * blendOf(deploy, 0.2)
     if (head.current) {
       const rank = fitRank(ground, x + (cos * lead - sin * across) * scale, z + (sin * lead + cos * across) * scale, cos, sin, (CHEVRON.len / 2 + EDGE) * scale, (CHEVRON.half + EDGE) * scale, l.pose)
       head.current.position.set(lead, (rank.y - y) / scale + stepBob(time, 99, l.walk), across)
@@ -420,17 +440,34 @@ export function Force({ unit, marches, board }: { unit: Unit; marches: ResolvedM
         box.z1 = Math.max(box.z1, cz)
       }
       const wpp = worldPerPixel(camera, st, height)
-      const spot = pickLabelSpot(box, chipHalf * wpp, 11 * wpp, keepOut, l.spot, 5 * wpp)
+      const { width } = state.size
+      const labels = screenLabels(state.clock.elapsedTime, width, height, !!narration.lineSnapshot()?.subtitle)
+      projected.set(x, y, z).project(camera)
+      labels.formation(unit.id, (1 + projected.x) * width / 2, (1 - projected.y) * height / 2)
+      const blast = activeBlasts(EVENTS, t)[0]
+      const center = blast && board.places.get(blast.blast.at)
+      const blocked = (x: number, z: number) => {
+        if (center && Math.abs(center.x - x) < (chipHalf + 70) * wpp && Math.abs(center.z - z) < 95 * wpp) return true
+        projected.set(x, ground(x, z), z).project(camera)
+        return labels.blocked((1 + projected.x) * width / 2, (1 - projected.y) * height / 2, chipHalf, unit.id)
+      }
+      const spot = pickLabelSpot(box, chipHalf * wpp, 11 * wpp, keepOut, l.spot, 7 * wpp, blocked)
       const glide = Number.isNaN(l.labelX) ? 1 : 1 - Math.exp(-9 * delta)
       l.labelX = Number.isNaN(l.labelX) ? spot.x : l.labelX + (spot.x - l.labelX) * glide
       l.labelZ = Number.isNaN(l.labelZ) ? spot.z : l.labelZ + (spot.z - l.labelZ) * glide
       label.current.position.set(l.labelX, ground(l.labelX, l.labelZ), l.labelZ)
+      if (chip.current) {
+        const hidden = blocked(l.labelX, l.labelZ) || (squad === 'stayers' && t <= apart)
+        chip.current.style.visibility = hidden ? 'hidden' : 'visible'
+        if (!hidden) labels.reserve((1 + projected.x) * width / 2, (1 - projected.y) * height / 2, chipHalf)
+      }
     }
   })
 
   return (
     <>
       <group ref={root}>
+        <primitive object={parts.shadows} />
         {parts.sets.map((s, i) => (
           <group key={i}>
             <primitive object={s.ink} />

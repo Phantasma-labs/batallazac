@@ -1,6 +1,17 @@
 /** The part of an object R2 sent back for a Range request: from `offset`, `length` bytes, or the last `suffix` bytes. */
 export type R2Range = { offset?: number; length?: number; suffix?: number }
 
+/** The single byte range a `Range` header names; null for no header, several ranges or bad syntax (then the whole body is the answer). */
+export function parseRange(header: string | null): R2Range | null {
+  const m = header === null ? null : /^bytes=(\d*)-(\d*)$/.exec(header.trim())
+  if (!m || (m[1] === '' && m[2] === '')) return null
+  if (m[1] === '') return { suffix: Number(m[2]) }
+  const start = Number(m[1])
+  if (m[2] === '') return { offset: start }
+  const end = Number(m[2])
+  return end < start ? null : { offset: start, length: end - start + 1 }
+}
+
 /**
  * The first and last byte (inclusive) of the part `range` names in an object of `size` bytes. R2 sends every key, some undefined
  * (`{ offset: 0, length: 1024, suffix: undefined }`), so test the values, not the keys.

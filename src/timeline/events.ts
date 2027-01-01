@@ -202,8 +202,8 @@ export const EVENTS: TimelineEvent[] = [
     shot: 'cathedral',
     video: { id: 'zacatecas-centro' },
     marches: [
-      { unit: 'villa', path: ['elgrillo-nw', 'centro-villa'], startTime: hm(16, 40), endTime: hm(17) },
-      { unit: 'natera', path: ['elgrillo-sw', 'centro-natera'], startTime: hm(16, 40), endTime: hm(17) },
+      { unit: 'villa', path: ['elgrillo-nw', 'centro-villa'], pace: 'lead', startTime: hm(16, 40), endTime: hm(17) },
+      { unit: 'natera', path: ['elgrillo-sw', 'centro-natera'], pace: 'follow', startTime: hm(16, 40), endTime: hm(17) },
       { unit: 'fed-center', path: ['centro-federales', 'bufa-fed-1'], endTime: hm(17, 45) },
       { unit: 'fed-grillo', path: ['centro-federales-2', 'bufa-fed-2'], endTime: hm(17, 45) },
       { unit: 'fed-sierpe', path: ['centro-sierpe', 'bufa-fed-3'], endTime: hm(17, 45) },

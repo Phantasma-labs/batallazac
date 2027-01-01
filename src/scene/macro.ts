@@ -1,6 +1,6 @@
 /**
  * The macro look: when the lens zooms in on a statue the picture should read like a close-up of a miniature,
- * with a shallow depth of field and a heavier vignette. Pure maths; `PostFx.tsx` applies it.
+ * with a shallow depth of field and a lighter vignette. Pure maths; `PostFx.tsx` applies it.
  */
 
 /** Zoom (wide fov / current fov) below which the shot is still "wide": no depth of field at all. */
@@ -11,11 +11,9 @@ const FULL_ZOOM = 2.2
 /**
  * Vignette strength (the "eskil" technique: the multiplier is a steep smoothstep of the distance from the centre, so
  * the number is not linear; the figures below are the mean darkening over the frame). `wide` is the overall vignette,
- * `macro` the one in a close-up. History: wide 0.38 (4.8%) -> 0.48 (9.7%, user: 2x) -> 0.628 (19.4%, user: "2x darker");
- * macro 0.85 (37%) -> 1.1 (54%) -> 0.395 (5.5%, user: "subtle, 1/10 of what it is now"), so a close-up is now lighter
- * than the wide shot.
+ * `macro` the one in a close-up. Keep the margins open for the columns and late-day shadows.
  */
-export const VIGNETTE = { wide: 0.628, macro: 0.395, offset: 0.3 }
+export const VIGNETTE = { wide: 0.52, macro: 0.32, offset: 0.3 }
 /** Depth of field: blur size in pixels of the effect's half-size buffer, and the depth, in world units, that stays sharp. */
 export const DEPTH_OF_FIELD = { bokehScale: 10, focusRange: 100 }
 

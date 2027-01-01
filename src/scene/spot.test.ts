@@ -90,9 +90,9 @@ describe('spotRig', () => {
     expect(rig.near).toBeGreaterThan(0)
     expect(rig.far - rig.near).toBeLessThan(1000)
   })
-  it('stands 60 degrees above the horizon, seen from the middle of the pool', () => {
-    expect(SPOT_ELEVATION_DEG).toBe(60)
-    expect(SPOT_TILT_DEG).toBeCloseTo(30)
+  it('stands 52 degrees above the horizon, seen from the middle of the pool', () => {
+    expect(SPOT_ELEVATION_DEG).toBe(52)
+    expect(SPOT_TILT_DEG).toBeCloseTo(38)
   })
   it('has a shadow camera that holds the whole board (as three builds it) and is tighter than the light cone', () => {
     for (const focus of [undefined, { x: -115, z: -100 }]) {

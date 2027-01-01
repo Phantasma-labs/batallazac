@@ -3,6 +3,12 @@ dist
 *.log
 .superpowers
 .wrangler
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.env.example
+!.dev.vars.example
 *.tmp
 
 # The films are 18 to 20 MB each (95 MB in all) and the repo is public: they stay on this machine, `npm run deploy` uploads them from

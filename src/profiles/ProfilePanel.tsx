@@ -1,3 +1,4 @@
+import { cycleDialogFocus } from '../ui/dialogFocus'
 import { useEffect, useRef } from 'react'
 import { pick, t } from '../i18n'
 import { generalOf } from './generals'
@@ -31,17 +32,7 @@ function Panel({ open }: { open: OpenProfile }) {
     video.current?.play().catch(() => undefined)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Tab') {
-        // The panel is modal: Tab goes round the close button and the text.
-        const items = Array.from(panel.current?.querySelectorAll<HTMLElement>('button, [tabindex="0"]') ?? [])
-        const active = document.activeElement
-        if (!items.length) return
-        if (e.shiftKey && (active === items[0] || active === panel.current)) {
-          e.preventDefault()
-          items[items.length - 1].focus()
-        } else if (!e.shiftKey && active === items[items.length - 1]) {
-          e.preventDefault()
-          items[0].focus()
-        }
+        cycleDialogFocus(e, panel.current)
         return
       }
       if (e.key === 'Escape') {
@@ -71,7 +62,9 @@ function Panel({ open }: { open: OpenProfile }) {
         <div className="pf-top">
           <div className="pf-stage">
             {portrait?.src ? (
-              <video ref={video} className="pf-video" src={portrait.src} poster={portrait.poster} muted playsInline preload="auto" onClick={replay} />
+              <button className="pf-replay" onClick={replay} aria-label={t('Volver a ver el retrato', 'Replay portrait')}>
+                <video ref={video} className="pf-video" src={portrait.src} poster={portrait.poster} muted playsInline preload="auto" />
+              </button>
             ) : portrait?.poster ? (
               <img className="pf-video" src={portrait.poster} alt="" />
             ) : (

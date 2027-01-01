@@ -21,6 +21,7 @@ export function resolveMarches(board: Board): ResolvedMarch[] {
   return EVENTS.flatMap((e) =>
     (e.marches ?? []).map((m) => ({
       unit: m.unit,
+      pace: m.pace,
       start: m.startTime ?? e.time,
       end: m.endTime,
       path: drape(m.path.map((s) => stopPoint(s, board.places)), board.groundY, 6, 0),

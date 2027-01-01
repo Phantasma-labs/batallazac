@@ -17,7 +17,7 @@ const SHADOW_FIT = 1.03
  * How high the light stands above the horizon, seen from the middle of the pool (the light is a point, so the
  * angle is a little steeper in the north of the board and shallower in the south). Lower = longer shadows.
  */
-export const SPOT_ELEVATION_DEG = 60
+export const SPOT_ELEVATION_DEG = 52
 /**
  * How far the light leans toward the north from straight above, in degrees (it stays aimed at the middle of the
  * pool). Straight above, a statue's shadow is a few units long and hidden behind it; leaning north throws the

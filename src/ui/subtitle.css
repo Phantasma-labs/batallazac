@@ -1,13 +1,13 @@
 /* The English subtitle over the map: top centre, just below the timeline bar (the bar is about 47 px tall at 1344 x 768; .tl is 30). */
 .sub {
-  --px: clamp(1px, min(calc(1px + (100vh - 768px) * 0.0008), calc(1px + (100vw - 1344px) * 0.00045)), 2px); /* the bar's own unit, which is only defined inside .tl */
+  --px: clamp(1px, min(calc(1px + (100cqh - 768px) * 0.0008), calc(1px + (100cqw - 1344px) * 0.00045)), 2px); /* the bar's own unit, which is only defined inside .tl */
   position: fixed;
   left: 50%;
   top: calc(58 * var(--px));
   z-index: 29;
   box-sizing: border-box;
   width: max-content;
-  max-width: min(60vw, calc(760 * var(--px)));
+  max-width: min(60cqw, calc(760 * var(--px)));
   margin: 0;
   padding: calc(8 * var(--px)) calc(16 * var(--px));
   transform: translateX(-50%);

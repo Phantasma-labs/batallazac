@@ -13,7 +13,18 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <style>
-      html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #d9cdb4; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #17120e; }
+      body { display: grid; place-items: center; }
+      #root {
+        width: min(100vw, 100dvh * 16 / 9);
+        aspect-ratio: 16 / 9;
+        contain: strict;
+        container-type: size;
+        background: #d9cdb4;
+      }
+      @media (orientation: portrait), (max-width: 1023px), (max-height: 599px) {
+        #root { width: 100%; height: 100%; }
+      }
     </style>
   </head>
   <body>

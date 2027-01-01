@@ -18,6 +18,30 @@ function texture(c: HTMLCanvasElement): CanvasTexture {
 const smokes: (CanvasTexture | undefined)[] = []
 /** How many different smoke puffs there are: a plume of one repeated shape looks stamped. */
 export const SMOKE_VARIANTS = 3
+
+// Warp the painted lobes once per shared texture. Fine curls stay attached to
+// their billow as the sprites rise and rotate, with no noise work per frame.
+function curlSmoke(ctx: CanvasRenderingContext2D, seed: number) {
+  const src = ctx.getImageData(0, 0, SIZE, SIZE).data
+  const result = ctx.createImageData(SIZE, SIZE)
+  const grid = Float32Array.from({ length: 4096 }, (_, i) => hash01(seed + i * 13.81) - 0.5)
+  const noise = (x: number, y: number) => {
+    const i = Math.floor(x), j = Math.floor(y)
+    const u = x - i, v = y - j
+    const at = (k: number) => grid[(i + k * 64) & 4095] * (1 - u) + grid[(i + 1 + k * 64) & 4095] * u
+    return at(j) * (1 - v) + at(j + 1) * v
+  }
+  const warp = (x: number, y: number) => 24 * noise(x / 15, y / 15) + 10 * noise(x / 6, y / 6) + 5 * noise(x / 3, y / 3)
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const sx = Math.round(x + warp(x, y)), sy = Math.round(y + warp(y + 71, x))
+      if (sx < 0 || sy < 0 || sx >= SIZE || sy >= SIZE) continue
+      const from = (sx + sy * SIZE) * 4, to = (x + y * SIZE) * 4
+      for (let k = 0; k < 4; k++) result.data[to + k] = src[from + k]
+    }
+  }
+  ctx.putImageData(result, 0, 0)
+}
 /**
  * A billow of gunsmoke drawn like a painted cumulus: a cluster of round lobes with soft, feathered edges, lit from above
  * (pale top, dark belly). The colour is neutral: each puff is tinted when it is drawn (orange where the fire lights it from
@@ -28,17 +52,19 @@ export function smokeTexture(variant = 0): CanvasTexture {
   if (known) return known
   const [c, ctx] = canvas()
   const mid = SIZE / 2
-  const lobes = 22
+  const lobes = 72
   const seed = (variant % SMOKE_VARIANTS) * 41.3
   for (let i = 0; i < lobes; i++) {
     const a = hash01(seed + i * 3.7) * Math.PI * 2
     const r = Math.sqrt(hash01(seed + i * 9.1 + 1)) * SIZE * 0.25
     const x = mid + Math.cos(a) * r, y = mid + Math.sin(a) * r * 0.82
-    const rad = SIZE * (0.09 + hash01(seed + i * 5.3 + 2) * 0.12) * (1 - (r / (SIZE * 0.25)) * 0.3)
-    const g = ctx.createRadialGradient(x, y, 0, x, y, rad)
-    g.addColorStop(0, 'rgba(255,255,255,1)')
-    g.addColorStop(0.6, 'rgba(255,255,255,0.92)')
-    g.addColorStop(1, 'rgba(255,255,255,0)')
+    const rad = SIZE * (0.038 + hash01(seed + i * 5.3 + 2) * 0.126) * (1 - (r / (SIZE * 0.25)) * 0.3)
+    // Light every billow from above-left. Smaller lobes break up the silhouette.
+    const g = ctx.createRadialGradient(x - rad * 0.29, y - rad * 0.36, 0, x, y, rad)
+    g.addColorStop(0, 'rgba(255,245,231,0.95)')
+    g.addColorStop(0.4, 'rgba(196,183,166,0.91)')
+    g.addColorStop(0.73, 'rgba(79,72,70,0.78)')
+    g.addColorStop(1, 'rgba(45,38,34,0)')
     ctx.fillStyle = g
     ctx.beginPath()
     ctx.arc(x, y, rad, 0, Math.PI * 2)
@@ -46,12 +72,14 @@ export function smokeTexture(variant = 0): CanvasTexture {
   }
   // Shade it: pale on top, a dark belly, and a thin pale rim of light where the billows catch the sky.
   ctx.globalCompositeOperation = 'source-atop'
+  ctx.globalAlpha = 0.26
   const shade = ctx.createLinearGradient(SIZE * 0.4, SIZE * 0.15, SIZE * 0.6, SIZE * 0.88)
   shade.addColorStop(0, 'rgb(255,250,244)')
   shade.addColorStop(0.5, 'rgb(190,182,176)')
   shade.addColorStop(1, 'rgb(96,90,86)')
   ctx.fillStyle = shade
   ctx.fillRect(0, 0, SIZE, SIZE)
+  curlSmoke(ctx, seed)
   smokes[variant % SMOKE_VARIANTS] = texture(c)
   return smokes[variant % SMOKE_VARIANTS]!
 }

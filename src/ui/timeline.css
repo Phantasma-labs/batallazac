@@ -30,7 +30,7 @@
  * at most), so the bar keeps its share of the screen: about 14 percent of the height at 1344 x 768, 13 at 1920 x 1080.
  */
 .tl {
-  --px: clamp(1px, min(calc(1px + (100vh - 768px) * 0.0008), calc(1px + (100vw - 1344px) * 0.00045)), 2px);
+  --px: clamp(1px, min(calc(1px + (100cqh - 768px) * 0.0008), calc(1px + (100cqw - 1344px) * 0.00045)), 2px);
   --plate: rgba(24, 17, 10, 0.88);
   --plate-solid: #18110a;
   --edge: rgba(243, 233, 210, 0.2);
@@ -79,7 +79,7 @@
   align-items: flex-end;
   justify-content: flex-end;
   gap: calc(10 * var(--px));
-  max-width: calc(100vw - 40 * var(--px));
+  max-width: calc(100cqw - 40 * var(--px));
   pointer-events: none;
 }
 .tl-plate { position: relative; pointer-events: auto; }
@@ -160,7 +160,7 @@
   right: 0;
   bottom: calc(100% + 8 * var(--px));
   width: calc(470 * var(--px));
-  max-width: 80vw;
+  max-width: 80cqw;
   padding: calc(10 * var(--px)) calc(14 * var(--px)) calc(11 * var(--px));
   color: var(--paper);
   background: rgba(20, 14, 8, 0.97);
@@ -212,7 +212,7 @@
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 75vw;
+  width: 75cqw;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -258,7 +258,8 @@
 .tl-play svg { width: calc(40 * var(--px)); height: calc(40 * var(--px)); fill: currentColor; }
 
 /* The call to press Play: a ring that pulses out of the button and a soft glow. */
-.tl-play.is-calling { color: #ffc860; background: rgba(243, 233, 210, 0.16); animation: tl-play-glow 1.8s ease-in-out infinite; }
+.tl-play.is-calling { color: #ffc860; background: var(--ink); animation: tl-play-glow 1.8s ease-in-out infinite; }
+.tl-play:hover { color: #ffda90; background: #49351d; }
 .tl-play.is-calling::after {
   content: '';
   position: absolute;
@@ -274,6 +275,12 @@
 .tl-voice .tl-voice-x { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .tl-install svg { width: calc(30 * var(--px)); height: calc(30 * var(--px)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tl-play:focus-visible, .tl-voice:focus-visible, .tl-lang:focus-visible, .tl-install:focus-visible, .tl-tick:focus-visible { outline: calc(2 * var(--px)) solid #fffaf0; outline-offset: calc(2 * var(--px)); }
+.tl-play:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--paper); animation: none; }
+.tl-play:focus-visible::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tl-play.is-calling, .tl-play.is-calling::after { animation: none; }
+  .tl-play.is-calling::after { display: none; }
+}
 
 .tl-clock {
   min-width: calc(84 * var(--px));

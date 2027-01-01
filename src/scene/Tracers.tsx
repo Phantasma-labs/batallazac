@@ -1,3 +1,4 @@
+import { SPOT_TILT_DEG } from './spot'
 import { fx } from '../timeline/fxTime'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
@@ -9,17 +10,16 @@ import { tracerMaterial } from './tracerGlow'
 import { worldPerPixel } from './screenScale'
 
 /** What the attack the effects belong to looks like right now; the arrow's frame loop keeps it up to date. */
-export type LiveAttack = { strength: number; from: Vec3; to: Vec3; /** The barrel mouths of the guns firing on the target, which the shells leave from one after another; the attacker's place when none. */ muzzles?: readonly Vec3[] }
+export type LiveAttack = { blastAge?: number; strength: number; from: Vec3; to: Vec3; /** The barrel mouths of the guns firing on the target, which the shells leave from one after another; the attacker's place when none. */ muzzles?: readonly Vec3[] }
 
-const TRACER_PIXELS = 12
+const TRACER_PIXELS = 7
 /** Muzzle height above the attacker's ground point, in effect units. */
 const MUZZLE = 0.3
 /** How high the shells arc, as a share of the distance (kept between a floor and a ceiling, world units), so they read above the arrow on the ground. */
 const ARC = 0.17
 const ARC_MIN = 14
 const ARC_MAX = 120
-/** The light stands north of the board and leans 30 degrees, so a shadow falls this far south of a point for each unit of its height. */
-const SHADOW_SLANT = 0.58
+const SHADOW_SLANT = Math.tan(SPOT_TILT_DEG * Math.PI / 180)
 
 /**
  * The shells of an artillery attack: short bright streaks that leave the attacker one after another, climb in an arc and
@@ -97,7 +97,7 @@ export function Tracers({ live, kind, color, seed, ground }: { live: MutableRefO
     const half = Math.max(TRACER_PIXELS * wpp * 0.5, 1.3)
     const len = Math.hypot(to.x - from.x, to.z - from.z)
     const arc = Math.min(Math.max(len * ARC, ARC_MIN), ARC_MAX)
-    const tailU = Math.min(Math.max((U * 3.2) / Math.max(len, 1), 0.07), 0.38)
+    const tailU = Math.min(Math.max((U * 2.1) / Math.max(len, 1), 0.055), 0.27)
     const origin = { x: from.x, y: from.y + U * MUZZLE, z: from.z }
     const point = (u: number, tx: number, tz: number, out: number[]) => {
       out[0] = origin.x + (tx - origin.x) * u
@@ -123,7 +123,7 @@ export function Tracers({ live, kind, color, seed, ground }: { live: MutableRefO
         continue
       }
       const tx = to.x + sh.scatter.x * U, tz = to.z + sh.scatter.z * U
-      const u = Math.pow(sh.flight, 0.85)
+      const u = sh.flight
       point(u, tx, tz, head)
       point(Math.max(u - tailU, 0), tx, tz, tail)
       // Face the camera: the quad's width runs across both the streak and the line of sight.
@@ -136,7 +136,7 @@ export function Tracers({ live, kind, color, seed, ground }: { live: MutableRefO
       rx /= rl
       ry /= rl
       rz /= rl
-      const tw = half * 0.3
+      const tw = half * 0.12
       arr.set(
         [
           tail[0] + rx * tw, tail[1] + ry * tw, tail[2] + rz * tw,
@@ -156,7 +156,7 @@ export function Tracers({ live, kind, color, seed, ground }: { live: MutableRefO
       sh4.set([sx - hx, sy, sz - hz, sx + hx, sy, sz - hz, sx - hx, sy, sz + hz, sx + hx, sy, sz + hz], k * 12)
       fireball.visible = true
       fireball.position.set(head[0], head[1], head[2])
-      fireball.scale.setScalar(Math.max(half * 5, U * 0.5))
+      fireball.scale.setScalar(Math.max(half * 4, U * 0.34))
       ;(fireball.material as SpriteMaterial).opacity = Math.min(strength * 2, 1)
     }
     pos.needsUpdate = true

@@ -94,7 +94,7 @@ export function layoutOf(track: Track, squad?: Squad): Piece[] {
         kind,
         front: { x, z: (j - (count - 1) / 2) * pitch, s, sz: 1, yaw: (hash01(i + 3) - 0.5) * 0.14 },
         column: hidden(0),
-        delay: hash01(i + 11),
+        delay: 0.55 * Math.abs(j - (count - 1) / 2) / 3 + 0.45 * Math.min(1, -x / (2 * LINE_GAP)),
       })
     }
   }
@@ -102,8 +102,8 @@ export function layoutOf(track: Track, squad?: Squad): Piece[] {
     line('bar', 7, 0, PITCH.bar)
     line('bar', 6, -LINE_GAP, PITCH.bar)
     line('bar', 3, -2 * LINE_GAP, PITCH.bar)
-    // The bars nearest the middle of the front lead the column, the wings follow.
-    const order = out.map((_, i) => i).sort((a, b) => out[b].front.x - out[a].front.x || Math.abs(out[a].front.z) - Math.abs(out[b].front.z))
+    // The bars nearest the middle of the front lead the column, the wings follow. Break ties toward the matching file to avoid crossing.
+    const order = out.map((_, i) => i).sort((a, b) => out[b].front.x - out[a].front.x || Math.abs(out[a].front.z) - Math.abs(out[b].front.z) || out[b].front.z - out[a].front.z)
     order.forEach((i, k) => {
       out[i].column =
         k < COLUMN_BARS
@@ -121,6 +121,14 @@ export function layoutOf(track: Track, squad?: Squad): Piece[] {
     }
   }
   return out
+}
+
+/** Fold the wings first on departure and unfold from the centre on arrival.
+ * Limit the manoeuvre to ten clock minutes even on a long march. */
+export function deploymentAt(walk: Walk | undefined, t: number): number {
+  if (!walk || walk.end <= walk.start) return 1
+  const window = Math.min(10, (walk.end - walk.start) * 0.35)
+  return 1 - Math.min(1, Math.max(0, Math.min(t - walk.start, walk.end - t) / window))
 }
 
 /** How far a piece's base reaches ahead of / behind its centre, and to each side of it (model units, before its own scale). */
@@ -195,7 +203,9 @@ export function blendOf(deploy: number, delay: number): number {
 export function mixSlot(piece: Piece, blend: number, out: Slot): Slot {
   const a = piece.column, b = piece.front
   out.x = a.x + (b.x - a.x) * blend
-  out.z = a.z + (b.z - a.z) * blend
+  // Clear the adjacent file before drawing level with the front.
+  const spread = piece.kind === 'bar' ? blend * (2 - blend) : blend
+  out.z = a.z + (b.z - a.z) * spread
   out.s = a.s + (b.s - a.s) * blend
   out.sz = a.sz + (b.sz - a.sz) * blend
   out.yaw = a.yaw + (b.yaw - a.yaw) * blend
@@ -203,19 +213,19 @@ export function mixSlot(piece: Piece, blend: number, out: Slot): Slot {
 }
 
 /** A walk: one march with its cumulative 3D lengths, so a position along it costs no allocation. */
-export type Walk = { start: number; end: number; path: readonly Vec3[]; cum: Float64Array; length: number }
+export type Walk = { pace?: ResolvedMarch['pace']; start: number; end: number; path: readonly Vec3[]; cum: Float64Array; length: number }
 export type UnitTrack = { start: Vec3; walks: Walk[] }
 
-export function makeWalk(m: Pick<ResolvedMarch, 'start' | 'end' | 'path'>): Walk {
+export function makeWalk(m: Pick<ResolvedMarch, 'start' | 'end' | 'pace' | 'path'>): Walk {
   const cum = new Float64Array(m.path.length)
   for (let i = 1; i < m.path.length; i++) {
     const a = m.path[i - 1], b = m.path[i]
     cum[i] = cum[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
   }
-  return { start: m.start, end: m.end, path: m.path, cum, length: cum[cum.length - 1] ?? 0 }
+  return { pace: m.pace, start: m.start, end: m.end, path: m.path, cum, length: cum[cum.length - 1] ?? 0 }
 }
 
-export function makeUnitTrack(start: Vec3, marches: readonly Pick<ResolvedMarch, 'start' | 'end' | 'path'>[]): UnitTrack {
+export function makeUnitTrack(start: Vec3, marches: readonly Pick<ResolvedMarch, 'start' | 'end' | 'pace' | 'path'>[]): UnitTrack {
   return { start, walks: marches.map(makeWalk).sort((a, b) => a.start - b.start) }
 }
 

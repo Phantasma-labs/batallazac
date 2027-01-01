@@ -7,8 +7,8 @@ import { hm, type TimelineEvent } from '../timeline/model'
 import { HOTSPOTS, VIDEO_FILES, VIDEO_SOURCES, fileIn, hotspotsOf, stopCrossed, windowAt, type Hotspot, type VideoFile } from './videos'
 
 const publicDir = fileURLToPath(new URL('../../public', import.meta.url))
-// The films are not in git (public repo, 95 MB): a clone has none, and there is nothing to check then.
-const hasFilms = existsSync(join(publicDir, 'videos', 'natera.mp4'))
+// A clean clone has no films. Check the full set as soon as any timeline film is present.
+const hasFilms = Object.values(VIDEO_SOURCES).some((s) => [s, s.en].some((f) => f && existsSync(join(publicDir, f.src))))
 const file: VideoFile = { src: 'videos/x.mp4' }
 const hotspot = (time: number, f: VideoFile | null = file, resumeAt = time): Hotspot => ({ eventId: `e${time}`, videoId: `v${time}`, time, resumeAt, file: f })
 const ev = (id: string, time: number, video?: TimelineEvent['video']): TimelineEvent => ({
@@ -44,10 +44,10 @@ describe('hotspotsOf', () => {
     ])
     expect(HOTSPOTS.map((h) => h.eventId)).toEqual(EVENTS.filter((e) => e.video).map((e) => e.id))
   })
-  it.skipIf(!hasFilms)('lists only files that exist in public/', () => {
+  it('has a committed poster for every film', () => {
     for (const [id, f] of Object.entries(VIDEO_FILES)) {
-      expect(existsSync(join(process.cwd(), 'public', f.src)), `${id} video`).toBe(true)
-      if (f.poster) expect(existsSync(join(process.cwd(), 'public', f.poster)), `${id} poster`).toBe(true)
+      expect(f.poster, id).toBeTruthy()
+      expect(existsSync(join(publicDir, f.poster!)), `${id} poster`).toBe(true)
     }
   })
 })
@@ -109,7 +109,7 @@ describe('videos by language', () => {
     expect(fileIn(subbed, 'en')).toEqual({ src: 'c.mp4', poster: 'c.jpg', subtitles: 'c.en.vtt' })
     expect(fileIn(subbed, 'es')).toEqual({ src: 'c.mp4', poster: 'c.jpg' })
   })
-  it.skipIf(!hasFilms)('has an English subtitle file on disk for every video', () => {
+  it('has an English subtitle file on disk for every video', () => {
     for (const [id, s] of Object.entries(VIDEO_SOURCES)) {
       expect(s.subtitlesEn, id).toBeTruthy()
       expect(readFileSync(join(publicDir, s.subtitlesEn!), 'utf8').startsWith('WEBVTT'), id).toBe(true)
