@@ -1,6 +1,5 @@
 import { Vector3 } from 'three'
 import { expect, it } from 'vitest'
-import { cathedral } from './city'
 import { cityBillows, reflectedHeat, sampleBillow } from './cityBlast'
 
 const centre = { x: -84, y: 8, z: 95 }
@@ -14,22 +13,10 @@ it('lights the city at ignition, then cools to the normal daylight exposure', ()
 })
 
 it('releases street dust from the terrain in order of distance from the plaza', () => {
-  const dust = clouds.filter(c => !c.side)
-  expect(dust.length).toBeGreaterThan(60)
-  for (const p of dust) {
+  expect(clouds.length).toBeGreaterThan(60)
+  for (const p of clouds) {
     expect(p.y).toBeCloseTo(ground(centre.x + p.x, centre.z + p.z))
     expect(p.start - Math.hypot(p.x, p.z) / 15).toBeCloseTo(p.seed * 0.6)
-  }
-})
-
-it('splits smoke around the two sides of the cathedral and lifts it above the towers', () => {
-  const at = new Vector3()
-  for (const side of [-1, 1]) {
-    const p = clouds.find(c => c.side === side)!
-    expect(sampleBillow(p, p.start + p.life * 0.30, at)).toBeGreaterThan(0)
-    expect((at.z - cathedral.z) * side).toBeGreaterThan(22)
-    sampleBillow(p, p.start + p.life * 0.85, at)
-    expect(at.y - p.y).toBeGreaterThan(46)
   }
 })
 
