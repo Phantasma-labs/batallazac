@@ -10,6 +10,7 @@ import manifest from './assets.json'
  */
 export const DRACO_PATH = 'draco/'
 
+export const EXPEDITION = 'extras/expedition.png'
 export const FLOOR: { model: string; basecolor?: string } = manifest.floor
 
 export type Piece = {
@@ -23,6 +24,7 @@ export const PIECES: Piece[] = manifest.pieces
 
 export const ALL_PUBLIC_FILES: string[] = [
   FLOOR.model,
+  EXPEDITION,
   ...(FLOOR.basecolor ? [FLOOR.basecolor] : []),
   ...PIECES.map((p) => p.url),
   `${DRACO_PATH}draco_decoder.js`,

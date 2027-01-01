@@ -1,5 +1,6 @@
-import { MathUtils, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import { MathUtils, Mesh, MeshStandardMaterial, type Object3D, type Texture } from 'three'
 import { parchment } from './parchment'
+import { illustratedUVs } from './registration'
 
 // The baked map's city sits at roughly 11 units. Preserve the valley and
 // ease into stronger relief on the ridges without changing plan coordinates.
@@ -12,7 +13,7 @@ const floors = new WeakMap<Object3D, Object3D>()
 
 /** One geometry for the visible floor, height queries and GPU trail projection.
  * Clone before shaping so remounts cannot compound the effect on the GLTF cache. */
-export function reliefFloor(source: Object3D): Object3D {
+export function reliefFloor(source: Object3D, expedition: Texture): Object3D {
   const cached = floors.get(source)
   if (cached) return cached
   const floor = source.clone()
@@ -25,7 +26,12 @@ export function reliefFloor(source: Object3D): Object3D {
     geometry.computeBoundingBox()
     geometry.computeBoundingSphere()
     mesh.geometry = geometry
-    if (mesh.material instanceof MeshStandardMaterial && mesh.material.map) mesh.material = parchment(mesh.material)
+    if (mesh.material instanceof MeshStandardMaterial && mesh.material.map) {
+      geometry.setAttribute('uv1', illustratedUVs(geometry.getAttribute('uv')))
+      mesh.material = parchment(mesh.material, expedition)
+      // The baked normal map embosses V01's hatching, which differs from V04.
+      delete floor.userData.normalMap
+    }
   })
   floors.set(source, floor)
   return floor
