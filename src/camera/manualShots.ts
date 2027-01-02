@@ -24,17 +24,17 @@ export type Shots = Partial<Record<ShotKey, ManualShot>>
  * less of the sides of these frames. A time with no shot holds the previous one, and the camera starts on the wide shot.
  * The depth of field is on in all of them (blur 1 to 8.4).
  */
-// 2026-10-13: Cerro de Loreto at 11:00 (the author's wide shot), La Sierpe by 11:30 and held to 12:00, then a glide 240 units south to Cerro del Grillo (Natera's army in view) from 12:00 to 13:00, held to 16:00.
+// Open out from La Sierpe to show both hills at noon, then settle on El Grillo through 16:00.
 // An earlier, wider shot for 12:30 to 16:00: { position: { x: -491, y: 1529, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 10.9, dof: { focusDistance: 1742.75, blur: 1, range: 167 } }.
 const cityImpact = (): ManualShot => ({ position: { x: -84, y: 1563, z: 919 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 12.97, dof: { focusDistance: 1781.52, blur: 1, range: 167 } })
 
 export const MANUAL_SHOTS: Shots = {
   '10:00': { position: { x: 329, y: 2199, z: 946.02 }, yawDeg: 0, pitchDeg: 61.3, rollDeg: 0, fovDeg: 6.72, dof: { focusDistance: 2506.25, blur: 7.2, range: 157 } },
   '11:00': { position: { x: 0, y: 1908, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 11.98, dof: { focusDistance: 2174.91, blur: 1.9, range: 206 } },
-  '11:30': { position: { x: -471, y: 1875, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
-  '12:00': { position: { x: -471, y: 1875, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
-  '13:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
-  '16:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2070, blur: 8.4, range: 226 } },
+  '11:30': { position: { x: -471, y: 1875, z: 946.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2100, blur: 1, range: 226 } },
+  '12:00': { position: { x: -471, y: 1875, z: 1092 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 11.4, dof: { focusDistance: 2100, blur: 1, range: 226 } },
+  '13:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2100, blur: 1, range: 226 } },
+  '16:00': { position: { x: -471, y: 1875, z: 1186.02 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 7.61, dof: { focusDistance: 2100, blur: 1, range: 226 } },
   // Open up the whole route at departure, then settle on the cathedral before impact.
   '16:40': { position: { x: -340, y: 1800, z: 1090 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 13.2, dof: { focusDistance: 2040, blur: 1, range: 235 } },
   '16:49': { position: { x: -221, y: 1700, z: 1015 }, yawDeg: 0, pitchDeg: 61.28, rollDeg: 0, fovDeg: 14.2, dof: { focusDistance: 1935, blur: 1, range: 210 } },
