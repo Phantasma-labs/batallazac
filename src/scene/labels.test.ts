@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { PINS } from './places'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { MANUAL_SHOTS, poseQuaternion } from '../camera/manualShots'
+import { PINS, placePoints } from './places'
 import { GROUND_FADE, KICKER_RATIO, LABELS, MAX_LABEL_BOOST, MAX_TURN, PIN_GAP, REF_PX_PER_UNIT, REF_WIDE_FOV, WORD_GAP, capFraction, groundTextAlpha, labelBoost, labelCenter, labelGrid, layoutLine, pxPerUnit, ridgeAngle } from './labels'
 
 describe('label data', () => {
@@ -85,7 +87,7 @@ describe('placement and fading', () => {
   it('can shift the text sideways, off a hill it would lie over, without moving it up or down', () => {
     expect(labelCenter({ x: 100, z: 200 }, 60, -55)).toEqual({ x: 45, z: 200 + PIN_GAP + 30 })
     expect(labelCenter({ x: 100, z: 200 }, 60, 0, 100)).toEqual({ x: 100, z: 200 + PIN_GAP + 30 - 100 }) // north is -z
-    expect(LABELS.filter((l) => l.id !== 'sierpe' && l.id !== 'loreto').every((l) => l.shift === undefined)).toBe(true)
+    expect(LABELS.filter(l => l.shift !== undefined).map(l => l.id).sort()).toEqual(['elgrillo', 'loreto', 'sierpe'])
   })
   it('keeps every label clear of every other label and of every other place, on the wide-shot board', () => {
     // Rough footprints (width from the letters, height from the caps) of each label below its place at these board positions.
@@ -118,6 +120,28 @@ describe('placement and fading', () => {
       if (id === a.l.id) continue
       const under = p.x > a.x0 - 10 && p.x < a.x1 + 10 && a.z1 > p.z - 40 && a.z0 < p.z + 12
       expect(under, `${a.l.id} runs over the spot of ${id}`).toBe(false)
+    }
+  })
+  it('frames both hill names at noon and keeps each readable in its close shot', () => {
+    // Use the stretch and hotspot shift recorded in floor_baked.glb.
+    const places = placePoints(1.679, { elgrillo: 68.298 })
+    for (const [id, time] of [['sierpe', '11:30'], ['sierpe', '12:00'], ['elgrillo', '12:00'], ['elgrillo', '13:00']] as const) {
+      const shot = MANUAL_SHOTS[time]!
+      const camera = new PerspectiveCamera(shot.fovDeg, 16 / 9, 1, 5000)
+      camera.position.copy(shot.position)
+      camera.quaternion.copy(poseQuaternion(shot.yawDeg, shot.pitchDeg, shot.rollDeg))
+      camera.updateMatrixWorld()
+      const label = LABELS.find(l => l.id === id)!
+      const pin = places.get(id)!
+      const centre = labelCenter(pin, label.cap * 1.72, label.shift, label.rise)
+      const point = new Vector3(centre.x, pin.y, centre.z)
+      const fraction = capFraction(label.fadeCap ?? label.cap, point.distanceTo(camera.position), shot.fovDeg, REF_WIDE_FOV)
+      expect(groundTextAlpha(fraction)).toBeGreaterThan(0.7)
+      // Leave room for the timeline above and the portrait buttons below.
+      const screen = point.project(camera)
+      expect(Math.abs(screen.x)).toBeLessThan(0.8)
+      expect(screen.y).toBeGreaterThan(-0.66)
+      expect(screen.y).toBeLessThan(0.8)
     }
   })
   it('shows the ground text while small and loses it as it swells', () => {

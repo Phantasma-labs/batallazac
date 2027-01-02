@@ -35,10 +35,10 @@ export const PIN_GAP = 12
  */
 export const LABELS: LabelSpec[] = [
   { id: 'vetagrande', name: 'Vetagrande', cap: 10, tracking: 0.3, rise: 70 },
-  { id: 'elgrillo', kicker: 'Cerro del', name: 'Grillo', cap: 11, tracking: 0.34, rise: -50 },
-  // On the dome of the hill, north-east of the pin (the author's circle on a screenshot, 2026-10-12): hung straight below the pin the
-  // name lay over the ridge where the battle is fought.
-  { id: 'sierpe', kicker: 'Cerro de la', name: 'Sierpe', cap: 9.5, tracking: 0.34, shift: 108, rise: 142 },
+  // Keep both names legible in the close shots either side of the noon handoff.
+  // East of Natera's column when it reaches the southwest slope at 16:20.
+  { id: 'elgrillo', kicker: 'Cerro del', name: 'Grillo', cap: 11, tracking: 0.34, shift: 65, rise: -65, fadeCap: 8 },
+  { id: 'sierpe', kicker: 'Cerro de la', name: 'Sierpe', cap: 9.5, tracking: 0.34, shift: 108, rise: 99, fadeCap: 8 },
   { id: 'loreto', kicker: 'Cerro de', name: 'Loreto', cap: 10.5, tracking: 0.34, shift: -50, rise: 2 },
   { id: 'labufa', kicker: 'Cerro de la', name: 'Bufa', cap: 11, tracking: 0.38 },
   { id: 'centro', kicker: 'Centro de', name: 'Zacatecas', cap: 8, tracking: 0.26, lean: false },
